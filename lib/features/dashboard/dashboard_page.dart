@@ -1,0 +1,307 @@
+import 'package:flutter/material.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/menu_tile_card.dart';
+import '../../models/dashboard_summary.dart';
+import '../../models/pengumuman_item.dart';
+import '../../models/user_profile.dart';
+import '../../services/auth_service.dart';
+import '../../services/dashboard_service.dart';
+import 'dashboard_widgets.dart';
+import 'role_menu_config.dart';
+
+class DashboardPage extends StatefulWidget {
+  const DashboardPage({super.key, required this.profile});
+
+  final UserProfile profile;
+
+  @override
+  State<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends State<DashboardPage> {
+  final _dashboardService = DashboardService();
+  final _authService = AuthService();
+
+  DashboardSummary? _summary;
+  String? _error;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      final result = await _dashboardService.fetchSummary(widget.profile);
+      if (!mounted) return;
+      setState(() {
+        _summary = result;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Gagal memuat data terbaru. Tarik layar ke bawah untuk ulang.';
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _confirmLogout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Keluar dari SANAD?'),
+        content: const Text('Kamu perlu login ulang untuk mengakses data akun.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              minimumSize: const Size(96, 40),
+              backgroundColor: AppColors.softRoseIcon,
+            ),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await _authService.signOut();
+    }
+  }
+
+  void _onMenuTap(RoleMenuItem item) {
+    if (item.id == 'pengumuman') {
+      showPengumumanListSheet(context, _summary?.pengumuman ?? const []);
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Modul ${item.title} siap dibangun di fase berikutnya.'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.violetDark,
+      body: Stack(
+        children: [
+          _buildBackground(),
+          SafeArea(
+            bottom: false,
+            child: RefreshIndicator(
+              onRefresh: _loadData,
+              color: AppColors.tealPrimary,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(child: _buildHeader()),
+                  SliverFillRemaining(hasScrollBody: false, child: _buildBody()),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBackground() {
+    return Positioned(
+      top: 0, left: 0, right: 0, height: 290,
+      child: Container(
+        decoration: const BoxDecoration(gradient: AppColors.dashboardGradient),
+        child: Stack(
+          children: [
+            Positioned(
+              top: -40, right: -35,
+              child: Container(width: 150, height: 150, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x1CFFFFFF))),
+            ),
+            Positioned(
+              top: 56, left: -38,
+              child: Container(width: 110, height: 110, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x14FFFFFF))),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    final profile = widget.profile;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38, height: 38,
+                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(11)),
+                child: const Icon(Icons.menu_book_rounded, color: AppColors.violetDark, size: 22),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('SANAD', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: Colors.white)),
+                    Text("Ma'had Aly Al-Karimiyyah", style: TextStyle(fontSize: 11, color: Color(0xD9FFFFFF))),
+                  ],
+                ),
+              ),
+              InkWell(
+                onTap: () => showProfileSheet(context, profile: profile, onLogout: _confirmLogout),
+                borderRadius: BorderRadius.circular(24),
+                child: CircleAvatar(
+                  radius: 20,
+                  backgroundColor: const Color(0x33FFFFFF),
+                  child: Text(profile.initials, style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          const Text('Selamat Datang,', style: TextStyle(fontSize: 13, color: Color(0xD9FFFFFF))),
+          const SizedBox(height: 2),
+          Text(profile.namaLengkap, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Colors.white)),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8, runSpacing: 6,
+            children: [
+              _HeaderPill(text: profile.role.label),
+              _HeaderPill(text: _summary?.tahunAkademikNama ?? 'Memuat TA...'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    final menus = menuItemsForRole(widget.profile.role);
+    final summary = _summary;
+    final pengumuman = summary?.pengumuman ?? const <PengumumanItem>[];
+
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_isLoading && summary == null)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 28),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_error != null && summary == null)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: AppColors.softRoseBg, borderRadius: BorderRadius.circular(16)),
+              child: Column(
+                children: [
+                  Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.softRoseIcon, fontSize: 13)),
+                  const SizedBox(height: 10),
+                  ElevatedButton(
+                    onPressed: _loadData,
+                    style: ElevatedButton.styleFrom(minimumSize: const Size(120, 40)),
+                    child: const Text('Coba Lagi'),
+                  ),
+                ],
+              ),
+            )
+          else if (summary != null) ...[
+            HighlightBannerCard(label: summary.highlightLabel, value: summary.highlightValue, subtitle: summary.highlightSubtitle),
+            const SizedBox(height: 14),
+            PengumumanPreviewCard(
+              items: pengumuman,
+              onSeeAll: () => showPengumumanListSheet(context, pengumuman),
+              onTapItem: (item) => showPengumumanDetailSheet(context, item),
+            ),
+          ],
+          const SizedBox(height: 20),
+          const Row(
+            children: [
+              SizedBox(width: 4, height: 16, child: DecoratedBox(decoration: BoxDecoration(color: AppColors.violetDark, borderRadius: BorderRadius.all(Radius.circular(4))))),
+              SizedBox(width: 8),
+              Text('MENU UTAMA', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 1, color: AppColors.textPrimary)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _MenuGrid(items: menus, onTap: _onMenuTap),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderPill extends StatelessWidget {
+  const _HeaderPill({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+      decoration: BoxDecoration(color: const Color(0x2BFFFFFF), borderRadius: BorderRadius.circular(20)),
+      child: Text(text, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.white)),
+    );
+  }
+}
+
+class _MenuGrid extends StatelessWidget {
+  const _MenuGrid({required this.items, required this.onTap});
+  final List<RoleMenuItem> items;
+  final ValueChanged<RoleMenuItem> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (int i = 0; i < items.length; i += 2) {
+      final left = items[i];
+      final right = i + 1 < items.length ? items[i + 1] : null;
+      rows.add(
+        Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 140,
+                child: MenuTileCard(icon: left.icon, iconBg: left.iconBg, iconColor: left.iconColor, title: left.title, subtitle: left.subtitle, onTap: () => onTap(left)),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: right == null
+                  ? const SizedBox.shrink()
+                  : SizedBox(
+                      height: 140,
+                      child: MenuTileCard(icon: right.icon, iconBg: right.iconBg, iconColor: right.iconColor, title: right.title, subtitle: right.subtitle, onTap: () => onTap(right)),
+                    ),
+            ),
+          ],
+        ),
+      );
+      if (i + 2 < items.length) rows.add(const SizedBox(height: 12));
+    }
+    return Column(children: rows);
+  }
+}

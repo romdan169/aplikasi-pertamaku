@@ -1,4 +1,4 @@
-name: Build Flutter APK
+name: Build SANAD APK
 
 on:
   push:
@@ -28,10 +28,13 @@ jobs:
         run: flutter pub get
 
       - name: Build APK
-        run: flutter build apk --release
+        run: >
+          flutter build apk --release
+          --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+          --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-release-apk
+          name: sanad-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
