@@ -1,0 +1,52 @@
+name: Init Project Flutter
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_name:
+        description: 'Nama project (huruf kecil dan underscore, tanpa spasi atau minus)'
+        required: true
+        default: 'aplikasi_pertamaku'
+      package_org:
+        description: 'Organization ID (contoh: com.romdan)'
+        required: true
+        default: 'com.romdan'
+
+permissions:
+  contents: write
+
+jobs:
+  create-flutter:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Generate struktur project Flutter (Android)
+        env:
+          APP_NAME: ${{ inputs.app_name }}
+          PACKAGE_ORG: ${{ inputs.package_org }}
+        run: |
+          flutter create . \
+            --project-name "$APP_NAME" \
+            --org "$PACKAGE_ORG" \
+            --platforms=android
+
+      - name: Commit dan push ke repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Tidak ada file baru untuk di-commit."
+          else
+            git commit -m "chore: inisialisasi struktur project Flutter"
+            git push
+          fi
+          
