@@ -8,11 +8,10 @@ import 'features/dashboard/dashboard_page.dart';
 import 'models/user_profile.dart';
 import 'services/auth_service.dart';
 
-Future<void> main() async {
+bool _supabaseInitialized = false;
+
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  if (AppConfig.isConfigured) {
-    await Supabase.initialize(url: AppConfig.supabaseUrl, anonKey: AppConfig.supabaseAnonKey);
-  }
   runApp(const SanadApp());
 }
 
@@ -25,7 +24,99 @@ class SanadApp extends StatelessWidget {
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
-      home: AppConfig.isConfigured ? const _AuthGate() : const _MissingConfigPage(),
+      home: AppConfig.isConfigured
+          ? const _BootstrapGate()
+          : const _MissingConfigPage(),
+    );
+  }
+}
+
+class _BootstrapGate extends StatefulWidget {
+  const _BootstrapGate();
+
+  @override
+  State<_BootstrapGate> createState() => _BootstrapGateState();
+}
+
+class _BootstrapGateState extends State<_BootstrapGate> {
+  bool _ready = false;
+  String? _initError;
+
+  @override
+  void initState() {
+    super.initState();
+    _initSupabase();
+  }
+
+  Future<void> _initSupabase() async {
+    if (_supabaseInitialized) {
+      if (mounted) setState(() => _ready = true);
+      return;
+    }
+    try {
+      final uri = Uri.tryParse(AppConfig.supabaseUrl);
+      if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
+        throw FormatException(
+          'Format SUPABASE_URL tidak valid (${AppConfig.urlHostHint}).',
+        );
+      }
+      try {
+        await Supabase.initialize(
+          url: AppConfig.supabaseUrl,
+          anonKey: AppConfig.supabaseAnonKey,
+        ).timeout(const Duration(seconds: 15));
+        _supabaseInitialized = true;
+      } catch (e) {
+        final msg = e.toString().toLowerCase();
+        if (msg.contains('already') && msg.contains('initialized')) {
+          _supabaseInitialized = true;
+        } else {
+          rethrow;
+        }
+      }
+      if (!mounted) return;
+      setState(() => _ready = true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _initError = e.toString());
+    }
+  }
+
+  void _retry() {
+    setState(() {
+      _ready = false;
+      _initError = null;
+    });
+    _initSupabase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_ready) return const _AuthGate();
+    if (_initError != null) {
+      return _StatusNoticePage(
+        title: 'Gagal Menghubungkan Server',
+        message: 'URL Host: ${AppConfig.urlHostHint}\n'
+            'Key: ${AppConfig.keyStatusHint}\n\n'
+            'Detail: $_initError',
+        actionLabel: 'Coba Lagi',
+        onAction: _retry,
+      );
+    }
+    return const Scaffold(
+      backgroundColor: AppColors.indigoDark,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.menu_book_rounded, size: 52, color: Colors.white),
+            SizedBox(height: 12),
+            Text('SANAD', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: 2)),
+            SizedBox(height: 18),
+            CircularProgressIndicator(color: Colors.white),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -91,10 +182,17 @@ class _SessionLoaderState extends State<_SessionLoader> {
 }
 
 class _StatusNoticePage extends StatelessWidget {
-  const _StatusNoticePage({required this.title, required this.message, required this.onLogout, this.actionLabel, this.onAction});
+  const _StatusNoticePage({
+    required this.title,
+    required this.message,
+    this.onLogout,
+    this.actionLabel,
+    this.onAction,
+  });
+
   final String title;
   final String message;
-  final VoidCallback onLogout;
+  final VoidCallback? onLogout;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -103,23 +201,24 @@ class _StatusNoticePage extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Center(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(Icons.info_outline_rounded, size: 48, color: AppColors.indigoLight),
                 const SizedBox(height: 12),
-                Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-                const SizedBox(height: 6),
-                Text(message, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
+                Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+                const SizedBox(height: 8),
+                Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.45)),
                 const SizedBox(height: 20),
                 if (actionLabel != null && onAction != null) ...[
                   ElevatedButton(onPressed: onAction, child: Text(actionLabel!)),
                   const SizedBox(height: 10),
                 ],
-                OutlinedButton(onPressed: onLogout, child: const Text('Keluar')),
+                if (onLogout != null)
+                  OutlinedButton(onPressed: onLogout, child: const Text('Keluar')),
               ],
             ),
           ),
@@ -134,15 +233,18 @@ class _MissingConfigPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return Scaffold(
       backgroundColor: AppColors.background,
-      body: Padding(
-        padding: EdgeInsets.all(24),
-        child: Center(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
           child: Text(
-            'Konfigurasi Supabase belum lengkap.\nPastikan SUPABASE_URL dan SUPABASE_ANON_KEY sudah diisi di GitHub Secrets, lalu jalankan ulang build APK.',
+            'Konfigurasi Supabase belum lengkap.\n\n'
+            'URL Host: ${AppConfig.urlHostHint}\n'
+            'Key: ${AppConfig.keyStatusHint}\n\n'
+            'Pastikan SUPABASE_URL dan SUPABASE_ANON_KEY sudah diisi di GitHub Secrets, lalu build ulang APK.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
+            style: const TextStyle(fontSize: 14, color: AppColors.textPrimary, height: 1.45),
           ),
         ),
       ),
