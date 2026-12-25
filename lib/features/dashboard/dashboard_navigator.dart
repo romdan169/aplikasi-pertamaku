@@ -5,6 +5,10 @@ import '../akademik/khs_page.dart';
 import '../akademik/krs_page.dart';
 import '../akademik/presensi_page.dart';
 import '../akademik/transkrip_page.dart';
+import '../dosen/jadwal_mengajar_page.dart';
+import '../dosen/nilai_dosen_page.dart';
+import '../dosen/presensi_dosen_page.dart';
+import '../dosen/validasi_krs_page.dart';
 import '../kalender/kalender_page.dart';
 import '../keuangan/jenis_tagihan_page.dart';
 import '../keuangan/kelola_tagihan_page.dart';
@@ -55,6 +59,14 @@ bool handleAkademikNavigation(
       page = SuratMudirPage(profile: profile);
     case 'kalender':
       page = KalenderPage(profile: profile);
+    case 'jadwal_mengajar':
+      page = JadwalMengajarPage(profile: profile);
+    case 'presensi_dosen':
+      page = PresensiDosenPage(profile: profile);
+    case 'nilai_dosen':
+      page = NilaiDosenPage(profile: profile);
+    case 'validasi_krs':
+      page = ValidasiKrsPage(profile: profile);
     default:
       return false;
   }
