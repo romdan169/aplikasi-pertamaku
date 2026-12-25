@@ -5,12 +5,16 @@ import '../akademik/khs_page.dart';
 import '../akademik/krs_page.dart';
 import '../akademik/presensi_page.dart';
 import '../akademik/transkrip_page.dart';
+import '../kalender/kalender_page.dart';
 import '../keuangan/jenis_tagihan_page.dart';
 import '../keuangan/kelola_tagihan_page.dart';
 import '../keuangan/keuangan_admin_hub_page.dart';
 import '../keuangan/keuangan_mahasantri_page.dart';
 import '../keuangan/laporan_keuangan_page.dart';
 import '../keuangan/verifikasi_bayar_page.dart';
+import '../surat/surat_admin_page.dart';
+import '../surat/surat_mahasantri_page.dart';
+import '../surat/surat_mudir_page.dart';
 import 'role_menu_config.dart';
 
 bool handleAkademikNavigation(
@@ -43,6 +47,14 @@ bool handleAkademikNavigation(
       page = const JenisTagihanPage();
     case 'laporan_keuangan':
       page = LaporanKeuanganPage(profile: profile);
+    case 'surat':
+      page = SuratMahasantriPage(profile: profile);
+    case 'kelola_surat':
+      page = SuratAdminPage(profile: profile);
+    case 'persetujuan_surat':
+      page = SuratMudirPage(profile: profile);
+    case 'kalender':
+      page = KalenderPage(profile: profile);
     default:
       return false;
   }
