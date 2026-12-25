@@ -17,7 +17,7 @@ class DosenService {
       _fetchMahasantriMeta(Iterable<String> rawIds) async {
     final ids = rawIds.where((id) => id.isNotEmpty).toSet().toList();
     if (ids.isEmpty) return const {};
-    final results = await Future.wait([
+    final results = await Future.wait<dynamic>([
       _client
           .from('profiles')
           .select('id, nama_lengkap')
@@ -60,7 +60,7 @@ class DosenService {
     final pertemuanCount = <String, int>{};
 
     if (kelasIds.isNotEmpty) {
-      final extra = await Future.wait([
+      final extra = await Future.wait<dynamic>([
         _client
             .from('krs_detail')
             .select('kelas_id, krs!inner(status)')
@@ -196,7 +196,7 @@ class DosenService {
     String kelasId,
     String pertemuanId,
   ) async {
-    final results = await Future.wait([
+    final results = await Future.wait<dynamic>([
       fetchPesertaKelas(kelasId),
       _client
           .from('presensi_detail')
@@ -248,7 +248,7 @@ class DosenService {
     if (peserta.isEmpty) return const [];
 
     final krsDetailIds = peserta.map((p) => p.krsDetailId).toList();
-    final extra = await Future.wait([
+    final extra = await Future.wait<dynamic>([
       _client
           .from('nilai')
           .select(
@@ -351,7 +351,7 @@ class DosenService {
     final krsIds = rows.map((r) => r['id'].toString()).toList();
     final mIds = rows.map((r) => r['mahasantri_id'].toString()).toList();
 
-    final extra = await Future.wait([
+    final extra = await Future.wait<dynamic>([
       _fetchMahasantriMeta(mIds),
       _client
           .from('krs_detail')
