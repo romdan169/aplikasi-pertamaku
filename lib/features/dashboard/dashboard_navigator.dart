@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/user_profile.dart';
 import '../admin/data_pengguna_page.dart';
 import '../admin/kelas_jadwal_page.dart';
+import '../admin/kelola_krs_page.dart';
 import '../admin/mata_kuliah_page.dart';
 import '../akademik/jadwal_page.dart';
 import '../akademik/khs_page.dart';
@@ -19,6 +20,8 @@ import '../keuangan/keuangan_admin_hub_page.dart';
 import '../keuangan/keuangan_mahasantri_page.dart';
 import '../keuangan/laporan_keuangan_page.dart';
 import '../keuangan/verifikasi_bayar_page.dart';
+import '../mudir/laporan_nilai_page.dart';
+import '../mudir/monitoring_akademik_page.dart';
 import '../pengumuman/pengumuman_page.dart';
 import '../surat/surat_admin_page.dart';
 import '../surat/surat_mahasantri_page.dart';
@@ -77,8 +80,14 @@ bool handleAkademikNavigation(
       page = const MataKuliahPage();
     case 'jadwal_kelas':
       page = const KelasJadwalPage();
+    case 'kelola_krs':
+      page = KelolaKrsPage(profile: profile);
     case 'pengumuman':
       page = PengumumanPage(profile: profile);
+    case 'monitoring_akademik':
+      page = const MonitoringAkademikPage();
+    case 'laporan_nilai':
+      page = const LaporanNilaiPage();
     default:
       return false;
   }
