@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../models/user_profile.dart';
+import '../admin/data_pengguna_page.dart';
+import '../admin/kelas_jadwal_page.dart';
+import '../admin/mata_kuliah_page.dart';
 import '../akademik/jadwal_page.dart';
 import '../akademik/khs_page.dart';
 import '../akademik/krs_page.dart';
@@ -67,6 +70,12 @@ bool handleAkademikNavigation(
       page = NilaiDosenPage(profile: profile);
     case 'validasi_krs':
       page = ValidasiKrsPage(profile: profile);
+    case 'pengguna':
+      page = const DataPenggunaPage();
+    case 'mata_kuliah':
+      page = const MataKuliahPage();
+    case 'jadwal_kelas':
+      page = const KelasJadwalPage();
     default:
       return false;
   }
