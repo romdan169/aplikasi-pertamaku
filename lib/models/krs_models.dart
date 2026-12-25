@@ -56,7 +56,7 @@ class KrsRecord {
       status: map['status']?.toString() ?? 'draft',
       catatanPembimbing: map['catatan_pembimbing']?.toString(),
       details: rawDetails
-          .whereType>()
+          .whereType<Map<String, dynamic>>()
           .map(KrsDetailItem.fromMap)
           .toList(),
     );
