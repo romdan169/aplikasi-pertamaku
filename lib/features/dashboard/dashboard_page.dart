@@ -8,6 +8,7 @@ import '../../services/auth_service.dart';
 import '../../services/dashboard_service.dart';
 import 'dashboard_widgets.dart';
 import 'role_menu_config.dart';
+import 'dashboard_navigator.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key, required this.profile});
@@ -81,6 +82,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   void _onMenuTap(RoleMenuItem item) {
+    if (handleAkademikNavigation(context, widget.profile, item, onReturn: _loadData)) return;
     if (item.id == 'pengumuman') {
       showPengumumanListSheet(context, _summary?.pengumuman ?? const []);
       return;
