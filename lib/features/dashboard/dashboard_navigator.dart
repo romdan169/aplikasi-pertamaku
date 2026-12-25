@@ -5,6 +5,12 @@ import '../akademik/khs_page.dart';
 import '../akademik/krs_page.dart';
 import '../akademik/presensi_page.dart';
 import '../akademik/transkrip_page.dart';
+import '../keuangan/jenis_tagihan_page.dart';
+import '../keuangan/kelola_tagihan_page.dart';
+import '../keuangan/keuangan_admin_hub_page.dart';
+import '../keuangan/keuangan_mahasantri_page.dart';
+import '../keuangan/laporan_keuangan_page.dart';
+import '../keuangan/verifikasi_bayar_page.dart';
 import 'role_menu_config.dart';
 
 bool handleAkademikNavigation(
@@ -25,6 +31,18 @@ bool handleAkademikNavigation(
       page = KhsPage(profile: profile);
     case 'transkrip':
       page = TranskripPage(profile: profile);
+    case 'keuangan':
+      page = profile.role.dbValue == 'mahasantri'
+          ? KeuanganMahasantriPage(profile: profile)
+          : KeuanganAdminHubPage(profile: profile);
+    case 'verifikasi_bayar':
+      page = VerifikasiBayarPage(profile: profile);
+    case 'tagihan':
+      page = KelolaTagihanPage(profile: profile);
+    case 'jenis_tagihan':
+      page = const JenisTagihanPage();
+    case 'laporan_keuangan':
+      page = LaporanKeuanganPage(profile: profile);
     default:
       return false;
   }
