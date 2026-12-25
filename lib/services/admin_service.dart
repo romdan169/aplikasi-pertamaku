@@ -45,7 +45,7 @@ class AdminService {
       });
 
   Future<List<DosenOption>> fetchDosenOptions() async {
-    final results = await Future.wait<List>>([
+    final results = await Future.wait([
       _guard(
         'profiles_dosen',
         () async => await _client
@@ -78,7 +78,7 @@ class AdminService {
   }
 
   Future<List<AdminUserItem>> fetchAllUsers() async {
-    final results = await Future.wait<List>>([
+    final results = await Future.wait([
       _guard(
         'profiles',
         () async => await _client
