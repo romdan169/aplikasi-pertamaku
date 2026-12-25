@@ -4,6 +4,7 @@ import '../admin/data_pengguna_page.dart';
 import '../admin/kelas_jadwal_page.dart';
 import '../admin/kelola_krs_page.dart';
 import '../admin/mata_kuliah_page.dart';
+import '../admin/tahun_akademik_page.dart';
 import '../akademik/jadwal_page.dart';
 import '../akademik/khs_page.dart';
 import '../akademik/krs_page.dart';
@@ -80,6 +81,8 @@ bool handleAkademikNavigation(
       page = const MataKuliahPage();
     case 'jadwal_kelas':
       page = const KelasJadwalPage();
+    case 'tahun_akademik':
+      page = const TahunAkademikPage();
     case 'kelola_krs':
       page = KelolaKrsPage(profile: profile);
     case 'pengumuman':
