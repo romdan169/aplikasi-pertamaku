@@ -27,11 +27,54 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build APK
+      - name: Generate ikon launcher
+        run: |
+          if [ -f "assets/images/logo_sanad.png" ]; then
+            dart run flutter_launcher_icons
+          else
+            echo "::warning::assets/images/logo_sanad.png belum ada - memakai ikon bawaan sementara."
+          fi
+
+      - name: Siapkan release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.SANAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.SANAD_KEYSTORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.SANAD_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SANAD_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASS" ] || [ -z "$KEY_PASS" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "::error::Secret signing keystore belum lengkap. Pastikan SANAD_KEYSTORE_BASE64, SANAD_KEYSTORE_PASSWORD, SANAD_KEY_PASSWORD, dan SANAD_KEY_ALIAS sudah diisi di GitHub Secrets."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 --decode > android/app/sanad-release.jks
+          test -s android/app/sanad-release.jks
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=sanad-release.jks\n' \
+            "$KEYSTORE_PASS" "$KEY_PASS" "$KEY_ALIAS" > android/key.properties
+
+      - name: Cek analisis kode (non-blocking)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
+
+      - name: Build APK release
         run: |
           flutter build apk --release \
             --dart-define="SUPABASE_URL=${{ secrets.SUPABASE_URL }}" \
             --dart-define="SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}"
+
+      - name: Verifikasi signature APK
+        run: |
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          test -s "$APK"
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER=$(find "$SDK_DIR/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n1)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$APK"
+          else
+            ls -lh "$APK"
+          fi
+
+      - name: Bersihkan file keystore sementara
+        if: always()
+        run: rm -f android/app/sanad-release.jks android/key.properties
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

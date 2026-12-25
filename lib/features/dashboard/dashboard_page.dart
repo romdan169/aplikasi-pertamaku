@@ -126,7 +126,7 @@ class _DashboardPageState extends State<DashboardPage> {
     }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Modul ${item.title} siap dibangun di fase berikutnya.'),
+        content: Text('Menu ${item.title} belum tersedia di versi ini.'),
         behavior: SnackBarBehavior.floating,
       ),
     );
