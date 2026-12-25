@@ -19,6 +19,7 @@ import '../keuangan/keuangan_admin_hub_page.dart';
 import '../keuangan/keuangan_mahasantri_page.dart';
 import '../keuangan/laporan_keuangan_page.dart';
 import '../keuangan/verifikasi_bayar_page.dart';
+import '../pengumuman/pengumuman_page.dart';
 import '../surat/surat_admin_page.dart';
 import '../surat/surat_mahasantri_page.dart';
 import '../surat/surat_mudir_page.dart';
@@ -76,6 +77,8 @@ bool handleAkademikNavigation(
       page = const MataKuliahPage();
     case 'jadwal_kelas':
       page = const KelasJadwalPage();
+    case 'pengumuman':
+      page = PengumumanPage(profile: profile);
     default:
       return false;
   }
