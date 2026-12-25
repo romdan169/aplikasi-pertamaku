@@ -53,10 +53,10 @@ class _MataKuliahPageState extends State<MataKuliahPage> {
         _takhassus = results[1] as List<TakhassusItem>;
         _loading = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Gagal memuat data mata kuliah. Coba lagi.';
+        _error = 'Gagal memuat data mata kuliah: $e';
         _loading = false;
       });
     }

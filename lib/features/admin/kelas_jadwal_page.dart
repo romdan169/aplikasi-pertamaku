@@ -72,10 +72,10 @@ class _KelasJadwalPageState extends State<KelasJadwalPage> {
         _selectedTaId = selTa;
         _loading = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Gagal memuat jadwal & kelas. Coba lagi.';
+        _error = 'Gagal memuat jadwal & kelas: $e';
         _loading = false;
       });
     }

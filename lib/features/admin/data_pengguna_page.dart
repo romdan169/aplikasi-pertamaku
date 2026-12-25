@@ -53,10 +53,10 @@ class _DataPenggunaPageState extends State<DataPenggunaPage> {
         _dosenOptions = results[2] as List<DosenOption>;
         _loading = false;
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Gagal memuat data pengguna. Pastikan akses admin aktif.';
+        _error = 'Gagal memuat data pengguna: $e';
         _loading = false;
       });
     }

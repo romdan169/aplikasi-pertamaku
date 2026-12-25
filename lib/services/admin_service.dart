@@ -11,38 +11,55 @@ class AdminService {
     return t.isEmpty ? null : t;
   }
 
-  Future<List<TakhassusItem>> fetchTakhassus() async {
-    final rows = await _client
-        .from('takhassus')
-        .select('id, kode, nama, deskripsi')
-        .order('nama', ascending: true);
-    return rows.map(TakhassusItem.fromMap).toList();
+  Future<T> _guard<T>(String label, Future<T> Function() run) async {
+    try {
+      return await run();
+    } on PostgrestException catch (e) {
+      throw Exception('[$label] ${e.code ?? '-'}: ${e.message}');
+    } catch (e) {
+      throw Exception('[$label] $e');
+    }
   }
 
-  Future<List<TahunAkademikItem>> fetchTahunAkademik() async {
-    final rows = await _client
-        .from('tahun_akademik')
-        .select('id, kode, nama, semester, tahun_mulai, is_aktif')
-        .order('tahun_mulai', ascending: false);
-    final list = rows.map(TahunAkademikItem.fromMap).toList();
-    list.sort((a, b) {
-      if (a.isAktif != b.isAktif) return a.isAktif ? -1 : 1;
-      final t = b.tahunMulai.compareTo(a.tahunMulai);
-      return t != 0 ? t : b.semester.compareTo(a.semester);
-    });
-    return list;
-  }
+  Future<List<TakhassusItem>> fetchTakhassus() => _guard('takhassus', () async {
+        final rows = await _client
+            .from('takhassus')
+            .select('id, kode, nama')
+            .order('nama', ascending: true);
+        return rows.map(TakhassusItem.fromMap).toList();
+      });
+
+  Future<List<TahunAkademikItem>> fetchTahunAkademik() =>
+      _guard('tahun_akademik', () async {
+        final rows = await _client
+            .from('tahun_akademik')
+            .select('id, kode, nama, semester, tahun_mulai, is_aktif')
+            .order('tahun_mulai', ascending: false);
+        final list = rows.map(TahunAkademikItem.fromMap).toList();
+        list.sort((a, b) {
+          if (a.isAktif != b.isAktif) return a.isAktif ? -1 : 1;
+          final t = b.tahunMulai.compareTo(a.tahunMulai);
+          return t != 0 ? t : b.semester.compareTo(a.semester);
+        });
+        return list;
+      });
 
   Future<List<DosenOption>> fetchDosenOptions() async {
-    final results = await Future.wait<dynamic>([
-      _client
-          .from('profiles')
-          .select('id, nama_lengkap')
-          .eq('role', 'dosen')
-          .order('nama_lengkap', ascending: true),
-      _client
-          .from('dosen_profiles')
-          .select('id, nidn, gelar_depan, gelar_belakang'),
+    final results = await Future.wait<List>>([
+      _guard(
+        'profiles_dosen',
+        () async => await _client
+            .from('profiles')
+            .select('id, nama_lengkap')
+            .eq('role', 'dosen')
+            .order('nama_lengkap', ascending: true),
+      ),
+      _guard(
+        'dosen_profiles',
+        () async => await _client
+            .from('dosen_profiles')
+            .select('id, nidn, gelar_depan, gelar_belakang'),
+      ),
     ]);
     final dpMap = <String, Map<String, dynamic>>{
       for (final r in results[1]) r['id'].toString(): r,
@@ -61,23 +78,35 @@ class AdminService {
   }
 
   Future<List<AdminUserItem>> fetchAllUsers() async {
-    final results = await Future.wait<dynamic>([
-      _client
-          .from('profiles')
-          .select(
-            'id, nama_lengkap, email, role, no_hp, jenis_kelamin, '
-            'tempat_lahir, tanggal_lahir, alamat, foto_url, is_active',
-          )
-          .order('nama_lengkap', ascending: true),
-      _client.from('mahasantri_profiles').select(
-            'id, nim, takhassus_id, angkatan, semester_aktif, status, '
-            'dosen_wali_id, nama_wali, no_hp_wali',
-          ),
-      _client.from('dosen_profiles').select(
-            'id, nidn, gelar_depan, gelar_belakang, jabatan_akademik, '
-            'bidang_keahlian, takhassus_id',
-          ),
-      _client.from('takhassus').select('id, nama'),
+    final results = await Future.wait<List>>([
+      _guard(
+        'profiles',
+        () async => await _client
+            .from('profiles')
+            .select(
+              'id, nama_lengkap, email, role, no_hp, jenis_kelamin, '
+              'tempat_lahir, tanggal_lahir, alamat, foto_url, is_active',
+            )
+            .order('nama_lengkap', ascending: true),
+      ),
+      _guard(
+        'mahasantri_profiles',
+        () async => await _client.from('mahasantri_profiles').select(
+              'id, nim, takhassus_id, angkatan, semester_aktif, status, '
+              'dosen_wali_id, nama_wali, no_hp_wali',
+            ),
+      ),
+      _guard(
+        'dosen_profiles',
+        () async => await _client.from('dosen_profiles').select(
+              'id, nidn, gelar_depan, gelar_belakang, jabatan_akademik, '
+              'bidang_keahlian, takhassus_id',
+            ),
+      ),
+      _guard(
+        'takhassus_map',
+        () async => await _client.from('takhassus').select('id, nama'),
+      ),
     ]);
 
     final mMap = <String, Map<String, dynamic>>{
@@ -202,17 +231,18 @@ class AdminService {
     }
   }
 
-  Future<List<MataKuliahItem>> fetchMataKuliah() async {
-    final rows = await _client
-        .from('mata_kuliah')
-        .select(
-          'id, takhassus_id, kode_mk, nama_mk, sks, semester_paket, '
-          'is_wajib, kitab_rujukan, deskripsi, takhassus(nama)',
-        )
-        .order('semester_paket', ascending: true)
-        .order('kode_mk', ascending: true);
-    return rows.map(MataKuliahItem.fromMap).toList();
-  }
+  Future<List<MataKuliahItem>> fetchMataKuliah() =>
+      _guard('mata_kuliah', () async {
+        final rows = await _client
+            .from('mata_kuliah')
+            .select(
+              'id, takhassus_id, kode_mk, nama_mk, sks, semester_paket, '
+              'is_wajib, kitab_rujukan, deskripsi, takhassus(nama)',
+            )
+            .order('semester_paket', ascending: true)
+            .order('kode_mk', ascending: true);
+        return rows.map(MataKuliahItem.fromMap).toList();
+      });
 
   Future<void> saveMataKuliah({
     String? id,
@@ -247,11 +277,14 @@ class AdminService {
   }
 
   Future<List<KelasJadwalAdminItem>> fetchKelasJadwal() async {
-    final rows = await _client.from('kelas_jadwal').select(
-          'id, tahun_akademik_id, mata_kuliah_id, dosen_id, nama_kelas, '
-          'hari, jam_mulai, jam_selesai, ruangan, kuota, '
-          'mata_kuliah(kode_mk, nama_mk, sks), tahun_akademik(nama)',
-        );
+    final rows = await _guard(
+      'kelas_jadwal',
+      () async => await _client.from('kelas_jadwal').select(
+            'id, tahun_akademik_id, mata_kuliah_id, dosen_id, nama_kelas, '
+            'hari, jam_mulai, jam_selesai, ruangan, kuota, '
+            'mata_kuliah(kode_mk, nama_mk, sks), tahun_akademik(nama)',
+          ),
+    );
     final dosenIds = rows
         .map((r) => r['dosen_id']?.toString() ?? '')
         .where((s) => s.isNotEmpty)
@@ -263,21 +296,27 @@ class AdminService {
     final pesertaCount = <String, int>{};
 
     if (dosenIds.isNotEmpty) {
-      final dRows = await _client
-          .from('profiles')
-          .select('id, nama_lengkap')
-          .inFilter('id', dosenIds);
+      final dRows = await _guard(
+        'profiles_kelas',
+        () async => await _client
+            .from('profiles')
+            .select('id, nama_lengkap')
+            .inFilter('id', dosenIds),
+      );
       for (final r in dRows) {
         dosenNames[r['id'].toString()] =
             r['nama_lengkap']?.toString() ?? 'Dosen';
       }
     }
     if (kelasIds.isNotEmpty) {
-      final kRows = await _client
-          .from('krs_detail')
-          .select('kelas_id, krs!inner(status)')
-          .inFilter('kelas_id', kelasIds)
-          .eq('krs.status', 'disetujui');
+      final kRows = await _guard(
+        'krs_detail',
+        () async => await _client
+            .from('krs_detail')
+            .select('kelas_id, krs!inner(status)')
+            .inFilter('kelas_id', kelasIds)
+            .eq('krs.status', 'disetujui'),
+      );
       for (final r in kRows) {
         final kid = r['kelas_id'].toString();
         pesertaCount[kid] = (pesertaCount[kid] ?? 0) + 1;
