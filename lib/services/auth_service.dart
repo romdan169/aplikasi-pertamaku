@@ -31,7 +31,8 @@ class AuthService {
     final profileRow = await _client
         .from('profiles')
         .select(
-          'id, nama_lengkap, email, role, no_hp, jenis_kelamin, foto_url, is_active',
+          'id, nama_lengkap, email, role, no_hp, jenis_kelamin, '
+          'tempat_lahir, tanggal_lahir, alamat, foto_url, is_active',
         )
         .eq('id', user.id)
         .maybeSingle();

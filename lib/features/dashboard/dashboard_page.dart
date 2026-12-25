@@ -6,9 +6,12 @@ import '../../models/pengumuman_item.dart';
 import '../../models/user_profile.dart';
 import '../../services/auth_service.dart';
 import '../../services/dashboard_service.dart';
+import '../profile/edit_profil_sheet.dart';
+import '../profile/profile_sheet.dart';
+import '../profile/widgets/profile_avatar.dart';
+import 'dashboard_navigator.dart';
 import 'dashboard_widgets.dart';
 import 'role_menu_config.dart';
-import 'dashboard_navigator.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key, required this.profile});
@@ -23,6 +26,7 @@ class _DashboardPageState extends State<DashboardPage> {
   final _dashboardService = DashboardService();
   final _authService = AuthService();
 
+  late UserProfile _profile;
   DashboardSummary? _summary;
   String? _error;
   bool _isLoading = true;
@@ -30,16 +34,33 @@ class _DashboardPageState extends State<DashboardPage> {
   @override
   void initState() {
     super.initState();
+    _profile = widget.profile;
     _loadData();
   }
 
-  Future<void> _loadData() async {
+  @override
+  void didUpdateWidget(covariant DashboardPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.profile != widget.profile) {
+      _profile = widget.profile;
+    }
+  }
+
+  Future<void> _loadData({bool refreshProfile = false}) async {
     setState(() {
       _isLoading = true;
       _error = null;
     });
+    if (refreshProfile) {
+      try {
+        final fresh = await _authService.fetchCurrentProfile();
+        if (fresh != null && mounted) {
+          _profile = fresh;
+        }
+      } catch (_) {}
+    }
     try {
-      final result = await _dashboardService.fetchSummary(widget.profile);
+      final result = await _dashboardService.fetchSummary(_profile);
       if (!mounted) return;
       setState(() {
         _summary = result;
@@ -51,6 +72,20 @@ class _DashboardPageState extends State<DashboardPage> {
         _error = 'Gagal memuat data terbaru. Tarik layar ke bawah untuk ulang.';
         _isLoading = false;
       });
+    }
+  }
+
+  Future<void> _openEditProfile() async {
+    final saved = await showEditProfilSheet(context, profile: _profile);
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profil berhasil diperbarui.'),
+          backgroundColor: AppColors.tealDark,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      await _loadData(refreshProfile: true);
     }
   }
 
@@ -82,7 +117,9 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   void _onMenuTap(RoleMenuItem item) {
-    if (handleAkademikNavigation(context, widget.profile, item, onReturn: _loadData)) return;
+    if (handleAkademikNavigation(context, _profile, item, onReturn: _loadData)) {
+      return;
+    }
     if (item.id == 'pengumuman') {
       showPengumumanListSheet(context, _summary?.pengumuman ?? const []);
       return;
@@ -105,7 +142,7 @@ class _DashboardPageState extends State<DashboardPage> {
           SafeArea(
             bottom: false,
             child: RefreshIndicator(
-              onRefresh: _loadData,
+              onRefresh: () => _loadData(refreshProfile: true),
               color: AppColors.tealPrimary,
               child: CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -123,18 +160,37 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Widget _buildBackground() {
     return Positioned(
-      top: 0, left: 0, right: 0, height: 290,
+      top: 0,
+      left: 0,
+      right: 0,
+      height: 290,
       child: Container(
         decoration: const BoxDecoration(gradient: AppColors.dashboardGradient),
         child: Stack(
           children: [
             Positioned(
-              top: -40, right: -35,
-              child: Container(width: 150, height: 150, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x1CFFFFFF))),
+              top: -40,
+              right: -35,
+              child: Container(
+                width: 150,
+                height: 150,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0x1CFFFFFF),
+                ),
+              ),
             ),
             Positioned(
-              top: 56, left: -38,
-              child: Container(width: 110, height: 110, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x14FFFFFF))),
+              top: 56,
+              left: -38,
+              child: Container(
+                width: 110,
+                height: 110,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0x14FFFFFF),
+                ),
+              ),
             ),
           ],
         ),
@@ -143,7 +199,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildHeader() {
-    final profile = widget.profile;
+    final profile = _profile;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
       child: Column(
@@ -152,38 +208,76 @@ class _DashboardPageState extends State<DashboardPage> {
           Row(
             children: [
               Container(
-                width: 38, height: 38,
-                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(11)),
-                child: const Icon(Icons.menu_book_rounded, color: AppColors.violetDark, size: 22),
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: const Icon(
+                  Icons.menu_book_rounded,
+                  color: AppColors.violetDark,
+                  size: 22,
+                ),
               ),
               const SizedBox(width: 10),
               const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('SANAD', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: Colors.white)),
-                    Text("Ma'had Aly Al-Karimiyyah", style: TextStyle(fontSize: 11, color: Color(0xD9FFFFFF))),
+                    Text(
+                      'SANAD',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.4,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Text(
+                      "Ma'had Aly Al-Karimiyyah",
+                      style: TextStyle(fontSize: 11, color: Color(0xD9FFFFFF)),
+                    ),
                   ],
                 ),
               ),
               InkWell(
-                onTap: () => showProfileSheet(context, profile: profile, onLogout: _confirmLogout),
+                onTap: () => showSanadProfileSheet(
+                  context,
+                  profile: profile,
+                  onEditProfile: _openEditProfile,
+                  onLogout: _confirmLogout,
+                ),
                 borderRadius: BorderRadius.circular(24),
-                child: CircleAvatar(
+                child: ProfileAvatar(
+                  profile: profile,
                   radius: 20,
                   backgroundColor: const Color(0x33FFFFFF),
-                  child: Text(profile.initials, style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
+                  textColor: Colors.white,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 18),
-          const Text('Selamat Datang,', style: TextStyle(fontSize: 13, color: Color(0xD9FFFFFF))),
+          const Text(
+            'Selamat Datang,',
+            style: TextStyle(fontSize: 13, color: Color(0xD9FFFFFF)),
+          ),
           const SizedBox(height: 2),
-          Text(profile.namaLengkap, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Colors.white)),
+          Text(
+            profile.namaLengkap,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
+          ),
           const SizedBox(height: 10),
           Wrap(
-            spacing: 8, runSpacing: 6,
+            spacing: 8,
+            runSpacing: 6,
             children: [
               _HeaderPill(text: profile.role.label),
               _HeaderPill(text: _summary?.tahunAkademikNama ?? 'Memuat TA...'),
@@ -195,7 +289,7 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildBody() {
-    final menus = menuItemsForRole(widget.profile.role);
+    final menus = menuItemsForRole(_profile.role);
     final summary = _summary;
     final pengumuman = summary?.pengumuman ?? const <PengumumanItem>[];
 
@@ -218,21 +312,37 @@ class _DashboardPageState extends State<DashboardPage> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: AppColors.softRoseBg, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(
+                color: AppColors.softRoseBg,
+                borderRadius: BorderRadius.circular(16),
+              ),
               child: Column(
                 children: [
-                  Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.softRoseIcon, fontSize: 13)),
+                  Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppColors.softRoseIcon,
+                      fontSize: 13,
+                    ),
+                  ),
                   const SizedBox(height: 10),
                   ElevatedButton(
                     onPressed: _loadData,
-                    style: ElevatedButton.styleFrom(minimumSize: const Size(120, 40)),
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(120, 40),
+                    ),
                     child: const Text('Coba Lagi'),
                   ),
                 ],
               ),
             )
           else if (summary != null) ...[
-            HighlightBannerCard(label: summary.highlightLabel, value: summary.highlightValue, subtitle: summary.highlightSubtitle),
+            HighlightBannerCard(
+              label: summary.highlightLabel,
+              value: summary.highlightValue,
+              subtitle: summary.highlightSubtitle,
+            ),
             const SizedBox(height: 14),
             PengumumanPreviewCard(
               items: pengumuman,
@@ -243,9 +353,26 @@ class _DashboardPageState extends State<DashboardPage> {
           const SizedBox(height: 20),
           const Row(
             children: [
-              SizedBox(width: 4, height: 16, child: DecoratedBox(decoration: BoxDecoration(color: AppColors.violetDark, borderRadius: BorderRadius.all(Radius.circular(4))))),
+              SizedBox(
+                width: 4,
+                height: 16,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.violetDark,
+                    borderRadius: BorderRadius.all(Radius.circular(4)),
+                  ),
+                ),
+              ),
               SizedBox(width: 8),
-              Text('MENU UTAMA', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, letterSpacing: 1, color: AppColors.textPrimary)),
+              Text(
+                'MENU UTAMA',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1,
+                  color: AppColors.textPrimary,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -264,8 +391,18 @@ class _HeaderPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-      decoration: BoxDecoration(color: const Color(0x2BFFFFFF), borderRadius: BorderRadius.circular(20)),
-      child: Text(text, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Colors.white)),
+      decoration: BoxDecoration(
+        color: const Color(0x2BFFFFFF),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
+      ),
     );
   }
 }
@@ -287,7 +424,14 @@ class _MenuGrid extends StatelessWidget {
             Expanded(
               child: SizedBox(
                 height: 140,
-                child: MenuTileCard(icon: left.icon, iconBg: left.iconBg, iconColor: left.iconColor, title: left.title, subtitle: left.subtitle, onTap: () => onTap(left)),
+                child: MenuTileCard(
+                  icon: left.icon,
+                  iconBg: left.iconBg,
+                  iconColor: left.iconColor,
+                  title: left.title,
+                  subtitle: left.subtitle,
+                  onTap: () => onTap(left),
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -296,7 +440,14 @@ class _MenuGrid extends StatelessWidget {
                   ? const SizedBox.shrink()
                   : SizedBox(
                       height: 140,
-                      child: MenuTileCard(icon: right.icon, iconBg: right.iconBg, iconColor: right.iconColor, title: right.title, subtitle: right.subtitle, onTap: () => onTap(right)),
+                      child: MenuTileCard(
+                        icon: right.icon,
+                        iconBg: right.iconBg,
+                        iconColor: right.iconColor,
+                        title: right.title,
+                        subtitle: right.subtitle,
+                        onTap: () => onTap(right),
+                      ),
                     ),
             ),
           ],

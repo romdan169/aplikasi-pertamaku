@@ -9,6 +9,9 @@ class UserProfile {
     this.email,
     this.noHp,
     this.jenisKelamin,
+    this.tempatLahir,
+    this.tanggalLahir,
+    this.alamat,
     this.fotoUrl,
     this.nim,
     this.angkatan,
@@ -28,6 +31,9 @@ class UserProfile {
   final String? email;
   final String? noHp;
   final String? jenisKelamin;
+  final String? tempatLahir;
+  final String? tanggalLahir;
+  final String? alamat;
   final String? fotoUrl;
   final String? nim;
   final int? angkatan;
@@ -84,6 +90,9 @@ class UserProfile {
       email: profile['email']?.toString(),
       noHp: profile['no_hp']?.toString(),
       jenisKelamin: profile['jenis_kelamin']?.toString(),
+      tempatLahir: profile['tempat_lahir']?.toString(),
+      tanggalLahir: profile['tanggal_lahir']?.toString(),
+      alamat: profile['alamat']?.toString(),
       fotoUrl: profile['foto_url']?.toString(),
       nim: mahasantri?['nim']?.toString(),
       angkatan: parseInt(mahasantri?['angkatan']),
