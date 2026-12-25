@@ -15,7 +15,7 @@ class KeuanganService {
 
   SupabaseClient get _client => Supabase.instance.client;
 
-  Future> _fetchNames(Iterable<String> rawIds) async {
+  Future<Map<String, String>> _fetchNames(Iterable<String> rawIds) async {
     final ids = rawIds.where((id) => id.isNotEmpty).toSet().toList();
     if (ids.isEmpty) return const {};
     final rows = await _client
