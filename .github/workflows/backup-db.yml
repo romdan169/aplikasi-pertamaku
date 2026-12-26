@@ -1,0 +1,99 @@
+name: Backup Database SANAD
+
+on:
+  schedule:
+    # Senin & Kamis pukul 02:00 WIB (Minggu & Rabu 19:00 UTC)
+    - cron: '0 19 * * 0,3'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validasi secret backup
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$BACKUP_PASS" ]; then
+            echo "::error::Secret SUPABASE_DB_URL atau BACKUP_PASSPHRASE belum diisi di GitHub Secrets."
+            exit 1
+          fi
+
+      - name: Siapkan pg_dump sesuai versi PostgreSQL Supabase
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PGSSLMODE: require
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client openssl curl ca-certificates gnupg lsb-release
+          SERVER_MAJOR=$(psql "$DB_URL" -Atc "SELECT current_setting('server_version_num')::int / 10000;")
+          CLIENT_MAJOR=$(pg_dump --version | grep -oE '[0-9]+' | head -n1)
+          echo "Server PostgreSQL: v${SERVER_MAJOR} | pg_dump default: v${CLIENT_MAJOR}"
+          if [ "$CLIENT_MAJOR" -ne "$SERVER_MAJOR" ]; then
+            curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+              | sudo gpg --dearmor -o /usr/share/keyrings/postgresql.gpg
+            echo "deb [signed-by=/usr/share/keyrings/postgresql.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+              | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq "postgresql-client-${SERVER_MAJOR}"
+            echo "PG_DUMP_BIN=/usr/lib/postgresql/${SERVER_MAJOR}/bin/pg_dump" >> "$GITHUB_ENV"
+          else
+            echo "PG_DUMP_BIN=$(command -v pg_dump)" >> "$GITHUB_ENV"
+          fi
+
+      - name: Dump & enkripsi database
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+          PGSSLMODE: require
+        run: |
+          set -euo pipefail
+          STAMP=$(date -u +%Y%m%d_%H%M%S)
+          WORK_DIR="backup_tmp_${STAMP}"
+          mkdir -p "$WORK_DIR"
+
+          "$PG_DUMP_BIN" "$DB_URL" \
+            --schema=public \
+            --clean --if-exists \
+            --no-owner --no-acl \
+            -f "${WORK_DIR}/sanad_public_${STAMP}.sql"
+          test -s "${WORK_DIR}/sanad_public_${STAMP}.sql"
+
+          if ! "$PG_DUMP_BIN" "$DB_URL" \
+            --data-only \
+            --table=auth.users \
+            --table=auth.identities \
+            --no-owner --no-acl \
+            -f "${WORK_DIR}/sanad_auth_${STAMP}.sql"; then
+            rm -f "${WORK_DIR}/sanad_auth_${STAMP}.sql"
+            echo "::warning::Dump data auth.users/identities dilewati (cek izin role)."
+          fi
+
+          ARCHIVE="sanad_backup_${STAMP}.tar.gz"
+          tar -czf "$ARCHIVE" -C "$WORK_DIR" .
+          openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -salt \
+            -pass env:BACKUP_PASS \
+            -in "$ARCHIVE" \
+            -out "${ARCHIVE}.enc"
+          sha256sum "${ARCHIVE}.enc" > "${ARCHIVE}.enc.sha256"
+
+          rm -rf "$WORK_DIR" "$ARCHIVE"
+          mkdir -p backup_out
+          mv "${ARCHIVE}.enc" "${ARCHIVE}.enc.sha256" backup_out/
+          ls -lh backup_out/
+
+      - name: Upload artifact backup terenkripsi
+        uses: actions/upload-artifact@v4
+        with:
+          name: sanad-db-backup-${{ github.run_number }}
+          path: backup_out/
+          retention-days: 90
+
+      - name: Bersihkan file backup sementara
+        if: always()
+        run: rm -rf backup_tmp_* backup_out sanad_backup_*.tar.gz*

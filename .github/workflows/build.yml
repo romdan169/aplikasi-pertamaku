@@ -3,7 +3,17 @@ name: Build SANAD APK
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Opsional: isi tag rilis (contoh: v1.0.0) untuk terbit ke GitHub Releases'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -76,8 +86,48 @@ jobs:
         if: always()
         run: rm -f android/app/sanad-release.jks android/key.properties
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: sanad-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Terbitkan ke GitHub Releases
+        if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          TAG_NAME=$(printf '%s' "$TAG_NAME" | tr -d '[:space:]')
+          if [ -z "$TAG_NAME" ]; then
+            exit 0
+          fi
+          APP_VER=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | tr -d '\r')
+          PUB_SEMVER="${APP_VER%%+*}"
+          if [ "$TAG_NAME" != "v${PUB_SEMVER}" ]; then
+            echo "::warning::Tag (${TAG_NAME}) berbeda dari versi pubspec.yaml (v${PUB_SEMVER}). Pastikan versionCode di pubspec.yaml sudah dinaikkan sebelum rilis update."
+          fi
+
+          RELEASE_APK="SANAD-${TAG_NAME}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$RELEASE_APK"
+          sha256sum "$RELEASE_APK" > "${RELEASE_APK}.sha256"
+
+          cat <<NOTES > release_notes.md
+          Rilis APK **SANAD** \`${TAG_NAME}\` (versi \`pubspec.yaml\`: \`${APP_VER}\`).
+
+          ### Cara Pasang / Update
+          1. Unduh \`${RELEASE_APK}\` pada bagian **Assets** di bawah.
+          2. Pasang langsung di HP Android (update otomatis menimpa versi rilis sebelumnya selama memakai release keystore yang sama).
+          3. Opsional: cek integritas file dengan \`${RELEASE_APK}.sha256\`.
+          NOTES
+
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" "$RELEASE_APK" "${RELEASE_APK}.sha256" --clobber
+            gh release edit "$TAG_NAME" --notes-file release_notes.md
+          else
+            gh release create "$TAG_NAME" "$RELEASE_APK" "${RELEASE_APK}.sha256" \
+              --title "SANAD ${TAG_NAME}" \
+              --notes-file release_notes.md \
+              --target "$GITHUB_SHA"
+          fi
