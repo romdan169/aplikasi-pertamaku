@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/image_compressor.dart';
 import '../../../core/widgets/surat_badge.dart';
 import '../../../models/surat_models.dart';
 import '../../../services/surat_service.dart';
@@ -39,6 +40,8 @@ class _ProsesSuratSheetState extends State<_ProsesSuratSheet> {
   late String _status;
   Uint8List? _bytes;
   String _ext = 'jpg';
+  String? _sizeSummary;
+  bool _compressing = false;
   bool _saving = false;
   String? _error;
 
@@ -61,36 +64,52 @@ class _ProsesSuratSheetState extends State<_ProsesSuratSheet> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
+    if (_compressing || _saving) return;
     try {
+      const preset = ImageCompressPreset.hasilSurat;
       final picked = await _picker.pickImage(
         source: source,
-        maxWidth: 1600,
-        maxHeight: 1600,
-        imageQuality: 82,
+        maxWidth: preset.pickerMaxDimension,
+        maxHeight: preset.pickerMaxDimension,
+        imageQuality: preset.pickerQuality,
       );
       if (picked == null) return;
-      final parts = picked.name.split('.');
-      final ext = (parts.length > 1 ? parts.last : 'jpg').toLowerCase();
-      if (!const {'jpg', 'jpeg', 'png'}.contains(ext)) {
-        if (!mounted) return;
-        setState(() => _error = 'File hasil surat harus berformat JPG atau PNG.');
-        return;
-      }
-      final bytes = await picked.readAsBytes();
       if (!mounted) return;
       setState(() {
-        _bytes = bytes;
-        _ext = ext;
+        _compressing = true;
         _error = null;
+      });
+      final rawBytes = await picked.readAsBytes();
+      final result = await ImageCompressor.compress(
+        bytes: rawBytes,
+        fileName: picked.name,
+        preset: preset,
+      );
+      if (!mounted) return;
+      setState(() {
+        _bytes = result.bytes;
+        _ext = result.ext;
+        _sizeSummary = result.summaryLabel;
+        _compressing = false;
+        _error = null;
+      });
+    } on FormatException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _compressing = false;
+        _error = e.message;
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _error = 'Gagal memilih file. Pastikan izin akses aktif.');
+      setState(() {
+        _compressing = false;
+        _error = 'Gagal memproses file. Pastikan izin akses aktif.';
+      });
     }
   }
 
   Future<void> _save() async {
-    if (_saving) return;
+    if (_saving || _compressing) return;
     if (_status == 'ditolak' && _catatanCtrl.text.trim().isEmpty) {
       setState(() => _error = 'Isi alasan penolakan pada kolom catatan.');
       return;
@@ -132,6 +151,7 @@ class _ProsesSuratSheetState extends State<_ProsesSuratSheet> {
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     final maxH = MediaQuery.of(context).size.height * 0.88;
     final hasOldHasil = widget.surat.fileHasilUrl?.isNotEmpty ?? false;
+    final busy = _saving || _compressing;
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: maxH),
@@ -198,8 +218,8 @@ class _ProsesSuratSheetState extends State<_ProsesSuratSheet> {
                 const SizedBox(height: 12),
                 Text(
                   hasOldHasil
-                      ? 'Ganti Scan Hasil Surat (opsional, JPG/PNG)'
-                      : 'Upload Scan Hasil Surat (opsional, JPG/PNG)',
+                      ? 'Ganti Scan Hasil Surat (opsional, otomatis dikompres)'
+                      : 'Upload Scan Hasil Surat (opsional, otomatis dikompres)',
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 8),
@@ -207,7 +227,7 @@ class _ProsesSuratSheetState extends State<_ProsesSuratSheet> {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: _saving ? null : () => _pickImage(ImageSource.gallery),
+                        onPressed: busy ? null : () => _pickImage(ImageSource.gallery),
                         icon: const Icon(Icons.photo_library_outlined, size: 18),
                         label: const Text('Galeri'),
                       ),
@@ -215,19 +235,36 @@ class _ProsesSuratSheetState extends State<_ProsesSuratSheet> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: _saving ? null : () => _pickImage(ImageSource.camera),
+                        onPressed: busy ? null : () => _pickImage(ImageSource.camera),
                         icon: const Icon(Icons.camera_alt_outlined, size: 18),
                         label: const Text('Kamera'),
                       ),
                     ),
                   ],
                 ),
+                if (_compressing) ...[
+                  const SizedBox(height: 10),
+                  const Row(
+                    children: [
+                      SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                      SizedBox(width: 8),
+                      Text('Mengompres hasil surat...', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                    ],
+                  ),
+                ],
                 if (_bytes != null) ...[
                   const SizedBox(height: 10),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: Image.memory(_bytes!, height: 140, width: double.infinity, fit: BoxFit.cover),
                   ),
+                  if (_sizeSummary != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'Ukuran siap unggah: $_sizeSummary',
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.tealDark),
+                    ),
+                  ],
                 ],
                 if (_error != null) ...[
                   const SizedBox(height: 10),
@@ -235,7 +272,7 @@ class _ProsesSuratSheetState extends State<_ProsesSuratSheet> {
                 ],
                 const SizedBox(height: 14),
                 ElevatedButton(
-                  onPressed: _saving ? null : _save,
+                  onPressed: busy ? null : _save,
                   child: Text(_saving ? 'Menyimpan...' : 'Simpan Proses'),
                 ),
               ],

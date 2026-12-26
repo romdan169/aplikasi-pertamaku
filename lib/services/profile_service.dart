@@ -3,7 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 class ProfileService {
   static const String avatarsBucket = 'avatars';
-  static const int maxAvatarBytes = 2 * 1024 * 1024;
+  static const int maxAvatarBytes = 512 * 1024;
   static final Map<String, String> _signedUrlCache = {};
 
   SupabaseClient get _client => Supabase.instance.client;
@@ -126,7 +126,7 @@ class ProfileService {
     String? uploadedPath;
     if (newAvatarBytes != null) {
       if (newAvatarBytes.length > maxAvatarBytes) {
-        throw Exception('Ukuran foto maksimal 2 MB.');
+        throw Exception('Ukuran foto maksimal 512 KB.');
       }
       final ext = newAvatarExt ?? 'jpg';
       final contentType = newAvatarContentType ?? 'image/jpeg';

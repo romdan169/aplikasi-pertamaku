@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/image_compressor.dart';
 import '../../models/user_profile.dart';
 import '../../services/profile_service.dart';
 import 'widgets/profile_avatar.dart';
@@ -45,7 +46,9 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
   Uint8List? _newAvatarBytes;
   String? _newAvatarExt;
   String? _newAvatarContentType;
+  String? _sizeSummary;
   bool _removeAvatar = false;
+  bool _compressing = false;
   bool _saving = false;
   String? _error;
 
@@ -85,6 +88,7 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
   }
 
   Future<void> _pickPhoto() async {
+    if (_saving || _compressing) return;
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       backgroundColor: AppColors.surface,
@@ -119,34 +123,47 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
     if (source == null || !mounted) return;
 
     try {
+      const preset = ImageCompressPreset.avatar;
       final picked = await _picker.pickImage(
         source: source,
-        maxWidth: 800,
-        maxHeight: 800,
-        imageQuality: 75,
+        maxWidth: preset.pickerMaxDimension,
+        maxHeight: preset.pickerMaxDimension,
+        imageQuality: preset.pickerQuality,
       );
       if (picked == null) return;
-      final bytes = await picked.readAsBytes();
       if (!mounted) return;
-      if (bytes.length > ProfileService.maxAvatarBytes) {
-        setState(() => _error = 'Ukuran foto terlalu besar (maksimal 2 MB).');
-        return;
-      }
-      final fmt = ProfileService.detectImageFormat(
-        bytes,
-        picked.name,
-        picked.path,
-      );
       setState(() {
-        _newAvatarBytes = bytes;
-        _newAvatarExt = fmt.$1;
-        _newAvatarContentType = fmt.$2;
-        _removeAvatar = false;
+        _compressing = true;
         _error = null;
+      });
+      final rawBytes = await picked.readAsBytes();
+      final result = await ImageCompressor.compress(
+        bytes: rawBytes,
+        fileName: picked.name,
+        preset: preset,
+      );
+      if (!mounted) return;
+      setState(() {
+        _newAvatarBytes = result.bytes;
+        _newAvatarExt = result.ext;
+        _newAvatarContentType = result.contentType;
+        _sizeSummary = result.summaryLabel;
+        _removeAvatar = false;
+        _compressing = false;
+        _error = null;
+      });
+    } on FormatException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _compressing = false;
+        _error = e.message;
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'Gagal memilih foto: $e');
+      setState(() {
+        _compressing = false;
+        _error = 'Gagal memproses foto: $e';
+      });
     }
   }
 
@@ -178,7 +195,7 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
   }
 
   Future<void> _save() async {
-    if (_saving) return;
+    if (_saving || _compressing) return;
     final nama = _namaCtrl.text.trim();
     if (nama.isEmpty) {
       setState(() => _error = 'Nama lengkap wajib diisi.');
@@ -219,6 +236,7 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     final maxH = MediaQuery.of(context).size.height * 0.92;
+    final busy = _saving || _compressing;
 
     return SafeArea(
       child: ConstrainedBox(
@@ -254,7 +272,7 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
                   child: Column(
                     children: [
                       GestureDetector(
-                        onTap: _saving ? null : _pickPhoto,
+                        onTap: busy ? null : _pickPhoto,
                         child: ProfileAvatar(
                           profile: widget.profile,
                           radius: 44,
@@ -270,18 +288,19 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
                         spacing: 6,
                         children: [
                           TextButton.icon(
-                            onPressed: _saving ? null : _pickPhoto,
+                            onPressed: busy ? null : _pickPhoto,
                             icon: const Icon(Icons.photo_camera_outlined, size: 16),
                             label: const Text('Ganti Foto'),
                           ),
                           if (_hasVisiblePhoto)
                             TextButton.icon(
-                              onPressed: _saving
+                              onPressed: busy
                                   ? null
                                   : () => setState(() {
                                         _newAvatarBytes = null;
                                         _newAvatarExt = null;
                                         _newAvatarContentType = null;
+                                        _sizeSummary = null;
                                         _removeAvatar = true;
                                       }),
                               icon: const Icon(
@@ -298,8 +317,32 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
                             ),
                         ],
                       ),
+                      if (_compressing)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+                              SizedBox(width: 6),
+                              Text('Mengompres foto...', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                            ],
+                          ),
+                        )
+                      else if (_sizeSummary != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text(
+                            'Siap unggah: $_sizeSummary',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.tealDark,
+                            ),
+                          ),
+                        ),
                       const Text(
-                        'Format JPG, PNG, atau WebP • Maksimal 2 MB',
+                        'Otomatis dikompres • Maksimal 512 KB',
                         style: TextStyle(
                           fontSize: 11,
                           color: AppColors.textSecondary,
@@ -397,7 +440,7 @@ class _EditProfilSheetState extends State<_EditProfilSheet> {
                 ],
                 const SizedBox(height: 14),
                 ElevatedButton.icon(
-                  onPressed: _saving ? null : _save,
+                  onPressed: busy ? null : _save,
                   icon: _saving
                       ? const SizedBox(
                           width: 18,
