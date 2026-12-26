@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/user_profile.dart';
+import 'fcm_service.dart';
 
 class AuthService {
   static final ValueNotifier<bool> isRecoveringPassword =
@@ -60,6 +61,9 @@ class AuthService {
   }
 
   Future<void> signOut() async {
+    try {
+      await FcmService.instance.unregisterToken();
+    } catch (_) {}
     await _client.auth.signOut();
   }
 

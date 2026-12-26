@@ -8,6 +8,7 @@ import 'features/auth/login_page.dart';
 import 'features/dashboard/dashboard_page.dart';
 import 'models/user_profile.dart';
 import 'services/auth_service.dart';
+import 'services/fcm_service.dart';
 
 bool _supabaseInitialized = false;
 
@@ -22,6 +23,7 @@ class SanadApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      scaffoldMessengerKey: FcmService.scaffoldMessengerKey,
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
@@ -75,6 +77,7 @@ class _BootstrapGateState extends State<_BootstrapGate> {
           rethrow;
         }
       }
+      await FcmService.instance.init();
       if (!mounted) return;
       setState(() => _ready = true);
     } catch (e) {

@@ -7,6 +7,7 @@ import '../../models/pengumuman_item.dart';
 import '../../models/user_profile.dart';
 import '../../services/auth_service.dart';
 import '../../services/dashboard_service.dart';
+import '../../services/fcm_service.dart';
 import '../profile/edit_profil_sheet.dart';
 import '../profile/ganti_password_sheet.dart';
 import '../profile/profile_sheet.dart';
@@ -38,6 +39,7 @@ class _DashboardPageState extends State<DashboardPage> {
     super.initState();
     _profile = widget.profile;
     _loadData();
+    FcmService.instance.syncToken();
   }
 
   @override
