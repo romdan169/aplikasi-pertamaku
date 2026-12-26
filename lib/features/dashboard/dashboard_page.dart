@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/menu_tile_card.dart';
+import '../../core/widgets/sanad_logo.dart';
 import '../../models/dashboard_summary.dart';
 import '../../models/pengumuman_item.dart';
 import '../../models/user_profile.dart';
 import '../../services/auth_service.dart';
 import '../../services/dashboard_service.dart';
 import '../profile/edit_profil_sheet.dart';
+import '../profile/ganti_password_sheet.dart';
 import '../profile/profile_sheet.dart';
 import '../profile/widgets/profile_avatar.dart';
 import 'dashboard_navigator.dart';
@@ -86,6 +88,19 @@ class _DashboardPageState extends State<DashboardPage> {
         ),
       );
       await _loadData(refreshProfile: true);
+    }
+  }
+
+  Future<void> _openChangePassword() async {
+    final changed = await showGantiPasswordSheet(context);
+    if (changed == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Password berhasil diubah.'),
+          backgroundColor: AppColors.tealDark,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
   }
 
@@ -207,18 +222,11 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           Row(
             children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: const Icon(
-                  Icons.menu_book_rounded,
-                  color: AppColors.violetDark,
-                  size: 22,
-                ),
+              const SanadLogo(
+                size: 38,
+                borderRadius: 11,
+                backgroundColor: AppColors.surface,
+                fallbackIconColor: AppColors.violetDark,
               ),
               const SizedBox(width: 10),
               const Expanded(
@@ -246,6 +254,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   context,
                   profile: profile,
                   onEditProfile: _openEditProfile,
+                  onChangePassword: _openChangePassword,
                   onLogout: _confirmLogout,
                 ),
                 borderRadius: BorderRadius.circular(24),

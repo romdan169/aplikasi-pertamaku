@@ -8,6 +8,7 @@ void showSanadProfileSheet(
   BuildContext context, {
   required UserProfile profile,
   required VoidCallback onEditProfile,
+  required VoidCallback onChangePassword,
   required VoidCallback onLogout,
 }) {
   showModalBottomSheet<void>(
@@ -18,7 +19,7 @@ void showSanadProfileSheet(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     builder: (ctx) {
-      final maxH = MediaQuery.of(ctx).size.height * 0.86;
+      final maxH = MediaQuery.of(ctx).size.height * 0.88;
       final jk = profile.jenisKelamin == 'L'
           ? 'Laki-laki'
           : profile.jenisKelamin == 'P'
@@ -173,6 +174,29 @@ void showSanadProfileSheet(
                   ),
                 ),
                 const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.of(ctx).pop();
+                      onChangePassword();
+                    },
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 44),
+                      side: const BorderSide(color: AppColors.indigoDark),
+                    ),
+                    icon: const Icon(
+                      Icons.lock_reset_rounded,
+                      size: 18,
+                      color: AppColors.indigoDark,
+                    ),
+                    label: const Text(
+                      'Ganti Password',
+                      style: TextStyle(color: AppColors.indigoDark),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
