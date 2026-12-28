@@ -102,3 +102,66 @@ bool handleAkademikNavigation(
   });
   return true;
 }
+
+bool handleNotificationNavigation(
+  BuildContext context,
+  UserProfile profile,
+  Map<String, dynamic> data, {
+  VoidCallback? onReturn,
+}) {
+  final type = (data['type'] ?? '').toString().trim().toLowerCase();
+  final role = profile.role.dbValue;
+  Widget? page;
+
+  switch (type) {
+    case 'pengumuman':
+      page = PengumumanPage(profile: profile);
+    case 'tagihan':
+      if (role == 'mahasantri') {
+        page = KeuanganMahasantriPage(profile: profile);
+      } else if (role == 'admin' || role == 'bendahara') {
+        page = KelolaTagihanPage(profile: profile);
+      } else if (role == 'mudir') {
+        page = LaporanKeuanganPage(profile: profile);
+      }
+    case 'pembayaran':
+      if (role == 'mahasantri') {
+        page = KeuanganMahasantriPage(profile: profile);
+      } else if (role == 'admin' || role == 'bendahara') {
+        page = VerifikasiBayarPage(profile: profile);
+      } else if (role == 'mudir') {
+        page = LaporanKeuanganPage(profile: profile);
+      }
+    case 'krs':
+      if (role == 'mahasantri') {
+        page = KrsPage(profile: profile);
+      } else if (role == 'dosen') {
+        page = ValidasiKrsPage(profile: profile);
+      } else if (role == 'admin') {
+        page = KelolaKrsPage(profile: profile);
+      } else if (role == 'mudir') {
+        page = const MonitoringAkademikPage();
+      }
+    case 'surat':
+      if (role == 'mahasantri') {
+        page = SuratMahasantriPage(profile: profile);
+      } else if (role == 'admin') {
+        page = SuratAdminPage(profile: profile);
+      } else if (role == 'mudir') {
+        page = SuratMudirPage(profile: profile);
+      }
+    default:
+      return false;
+  }
+
+  if (page == null) return false;
+
+  final navigator = Navigator.of(context);
+  navigator.popUntil((route) => route.isFirst);
+  navigator
+      .push<void>(MaterialPageRoute<void>(builder: (_) => page!))
+      .then((_) {
+    if (context.mounted) onReturn?.call();
+  });
+  return true;
+}

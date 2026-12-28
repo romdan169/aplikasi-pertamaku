@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/user_profile.dart';
+import 'widgets/notification_status_card.dart';
 import 'widgets/profile_avatar.dart';
 
 void showSanadProfileSheet(
@@ -173,7 +174,9 @@ void showSanadProfileSheet(
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                const NotificationStatusCard(),
+                const SizedBox(height: 14),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(

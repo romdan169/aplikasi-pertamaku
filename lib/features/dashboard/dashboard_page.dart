@@ -39,7 +39,14 @@ class _DashboardPageState extends State<DashboardPage> {
     super.initState();
     _profile = widget.profile;
     _loadData();
+    FcmService.instance.registerNotificationHandler(_handleNotificationTap);
     FcmService.instance.syncToken();
+  }
+
+  @override
+  void dispose() {
+    FcmService.instance.unregisterNotificationHandler(_handleNotificationTap);
+    super.dispose();
   }
 
   @override
@@ -48,6 +55,16 @@ class _DashboardPageState extends State<DashboardPage> {
     if (oldWidget.profile != widget.profile) {
       _profile = widget.profile;
     }
+  }
+
+  void _handleNotificationTap(Map<String, dynamic> data) {
+    if (!mounted) return;
+    handleNotificationNavigation(
+      context,
+      _profile,
+      data,
+      onReturn: _loadData,
+    );
   }
 
   Future<void> _loadData({bool refreshProfile = false}) async {
