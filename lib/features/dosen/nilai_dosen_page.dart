@@ -381,7 +381,7 @@ class _NilaiDosenPageState extends State<NilaiDosenPage> {
                               icon: Icons.groups_outlined,
                               title: 'Belum Ada Peserta',
                               message:
-                                  'Belum ada mahasantri dengan KRS disetujui pada kelas ini.',
+                                  'Belum ada mahasantri aktif pada Daftar Kuliah kelas ini.',
                             )
                           else
                             for (final item in _items) ...[

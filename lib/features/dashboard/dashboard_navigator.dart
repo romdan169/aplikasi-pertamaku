@@ -13,7 +13,6 @@ import '../akademik/transkrip_page.dart';
 import '../dosen/jadwal_mengajar_page.dart';
 import '../dosen/nilai_dosen_page.dart';
 import '../dosen/presensi_dosen_page.dart';
-import '../dosen/validasi_krs_page.dart';
 import '../kalender/kalender_page.dart';
 import '../keuangan/jenis_tagihan_page.dart';
 import '../keuangan/kelola_tagihan_page.dart';
@@ -73,8 +72,6 @@ bool handleAkademikNavigation(
       page = PresensiDosenPage(profile: profile);
     case 'nilai_dosen':
       page = NilaiDosenPage(profile: profile);
-    case 'validasi_krs':
-      page = ValidasiKrsPage(profile: profile);
     case 'pengguna':
       page = const DataPenggunaPage();
     case 'mata_kuliah':
@@ -135,8 +132,6 @@ bool handleNotificationNavigation(
     case 'krs':
       if (role == 'mahasantri') {
         page = KrsPage(profile: profile);
-      } else if (role == 'dosen') {
-        page = ValidasiKrsPage(profile: profile);
       } else if (role == 'admin') {
         page = KelolaKrsPage(profile: profile);
       } else if (role == 'mudir') {

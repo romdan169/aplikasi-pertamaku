@@ -73,7 +73,7 @@ class _LaporanNilaiDetailSheet extends StatelessWidget {
                   padding: EdgeInsets.symmetric(vertical: 28),
                   child: Center(
                     child: Text(
-                      'Belum ada peserta KRS disetujui pada kelas ini.',
+                      'Belum ada peserta Daftar Kuliah aktif pada kelas ini.',
                       style: TextStyle(color: AppColors.textSecondary),
                     ),
                   ),

@@ -36,7 +36,7 @@ class NotificationPermissionStatus {
   String get description {
     if (!known) return 'Periksa izin notifikasi dan baterai di pengaturan HP.';
     if (!appEnabled) {
-      return 'Aktifkan izin notifikasi agar info tagihan, KRS, dan surat langsung masuk.';
+      return 'Aktifkan izin notifikasi agar info tagihan, Daftar Kuliah, dan surat langsung masuk.';
     }
     if (!channelEnabled) {
       return 'Channel "Notifikasi SANAD" sedang dibisukan. Buka pengaturan untuk mengaktifkannya.';

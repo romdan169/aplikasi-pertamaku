@@ -19,7 +19,7 @@ class TahunAkademikService {
       return '[$label] 23505: Data duplikat atau sudah ada periode aktif lain.';
     }
     if (e.code == '23503') {
-      return '[$label] 23503: Tidak dapat dihapus karena sudah dipakai kelas jadwal, KRS, atau data lain.';
+      return '[$label] 23503: Tidak dapat dihapus karena sudah dipakai kelas jadwal, Daftar Kuliah, atau data lain.';
     }
     if (e.code == '23514') {
       return '[$label] 23514: Tanggal selesai harus sama atau setelah tanggal mulai.';

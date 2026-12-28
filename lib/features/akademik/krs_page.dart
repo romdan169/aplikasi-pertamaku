@@ -17,28 +17,28 @@ class KrsPage extends StatefulWidget {
 }
 
 class _KrsPageState extends State<KrsPage> {
-  static const int _maxSks = 24;
   final _service = AkademikService();
 
   bool _loading = true;
-  bool _busy = false;
   String? _error;
   TahunAkademikInfo? _ta;
   KrsRecord? _krs;
   List<KelasJadwalItem> _kelasList = [];
 
-  bool get _canEdit => _krs == null || _krs!.canEdit;
-  Map<String, String> get _detailIdByKelas => {
-        for (final d in _krs?.details ?? const <KrsDetailItem>[]) d.kelasId: d.id,
-      };
-  int get _totalSks {
-    final map = _detailIdByKelas;
-    var sum = 0;
-    for (final k in _kelasList) {
-      if (map.containsKey(k.id)) sum += k.sks;
-    }
-    return sum;
+  List<KelasJadwalItem> get _kelasPaket {
+    final takenIds = _krs?.details.map((d) => d.kelasId).toSet() ?? <String>{};
+    if (takenIds.isEmpty) return const [];
+    final list = _kelasList.where((k) => takenIds.contains(k.id)).toList();
+    list.sort((a, b) {
+      final h = a.hariOrder.compareTo(b.hariOrder);
+      if (h != 0) return h;
+      final j = a.jamMulai.compareTo(b.jamMulai);
+      return j != 0 ? j : a.kodeMk.compareTo(b.kodeMk);
+    });
+    return list;
   }
+
+  int get _totalSks => _kelasPaket.fold<int>(0, (sum, k) => sum + k.sks);
 
   @override
   void initState() {
@@ -54,171 +54,140 @@ class _KrsPageState extends State<KrsPage> {
     try {
       final bundle = await _service.fetchJadwalAndKrs(widget.profile.id);
       if (!mounted) return;
-      final sorted = [...bundle.kelasList]
-        ..sort((a, b) {
-          final s = a.semesterPaket.compareTo(b.semesterPaket);
-          return s != 0 ? s : a.kodeMk.compareTo(b.kodeMk);
-        });
       setState(() {
         _ta = bundle.ta;
         _krs = bundle.krs;
-        _kelasList = sorted;
+        _kelasList = bundle.kelasList;
         _loading = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Gagal memuat data KRS. Periksa koneksi lalu coba lagi.';
+        _error =
+            'Gagal memuat Daftar Kuliah. Periksa koneksi lalu coba lagi.';
         _loading = false;
       });
     }
   }
 
-  void _toast(String msg, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
-        backgroundColor: isError ? AppColors.softRoseIcon : AppColors.tealDark,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
-  Future<void> _toggleKelas(KelasJadwalItem kelas) async {
-    if (_busy || !_canEdit || _ta == null) return;
-    final takenMap = _detailIdByKelas;
-    final existingDetailId = takenMap[kelas.id];
-
-    if (existingDetailId == null) {
-      final dupMk = _kelasList.any(
-        (k) => takenMap.containsKey(k.id) && k.mataKuliahId == kelas.mataKuliahId,
-      );
-      if (dupMk) {
-        _toast('Mata kuliah ini sudah diambil di kelas lain.', isError: true);
-        return;
-      }
-      if (_totalSks + kelas.sks > _maxSks) {
-        _toast('Total SKS melebihi batas $_maxSks SKS.', isError: true);
-        return;
-      }
-    }
-
-    setState(() => _busy = true);
-    try {
-      if (existingDetailId != null) {
-        await _service.removeKelasFromKrs(existingDetailId);
-        if (mounted) _toast('${kelas.namaMk} dihapus dari KRS.');
-      } else {
-        final krsId = _krs?.id ??
-            await _service.ensureDraftKrs(
-              userId: widget.profile.id,
-              taId: _ta!.id,
-              semesterKe: widget.profile.semesterAktif ?? 1,
-            );
-        await _service.addKelasToKrs(krsId, kelas.id);
-        if (mounted) _toast('${kelas.namaMk} ditambahkan ke KRS.');
-      }
-      await _load();
-    } catch (_) {
-      if (mounted) _toast('Gagal memperbarui KRS. Coba ulangi.', isError: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _ajukanKrs() async {
-    final krs = _krs;
-    if (_busy || !_canEdit || krs == null || krs.details.isEmpty) {
-      _toast('Pilih minimal 1 mata kuliah terlebih dahulu.', isError: true);
-      return;
-    }
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Ajukan KRS?'),
-        content: Text('Total $_totalSks SKS akan dikirim ke dosen wali untuk divalidasi.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Batal')),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: ElevatedButton.styleFrom(minimumSize: const Size(100, 40)),
-            child: const Text('Ajukan'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    setState(() => _busy = true);
-    try {
-      await _service.submitKrs(krs.id);
-      await _load();
-      if (mounted) _toast('KRS berhasil diajukan ke dosen wali.');
-    } catch (_) {
-      if (mounted) _toast('Gagal mengajukan KRS. Coba ulangi.', isError: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
+  Widget _buildStatusBadge(String? status) {
+    switch (status) {
+      case 'disetujui':
+        return const StatusBadge(
+          label: 'Aktif',
+          bgColor: AppColors.softTealBg,
+          fgColor: AppColors.softTealIcon,
+        );
+      case 'diajukan':
+        return const StatusBadge(
+          label: 'Diproses',
+          bgColor: AppColors.softBlueBg,
+          fgColor: AppColors.softBlueIcon,
+        );
+      case 'ditolak':
+        return const StatusBadge(
+          label: 'Perlu Cek',
+          bgColor: AppColors.softRoseBg,
+          fgColor: AppColors.softRoseIcon,
+        );
+      case 'draft':
+        return const StatusBadge(
+          label: 'Draft',
+          bgColor: AppColors.softAmberBg,
+          fgColor: AppColors.softAmberIcon,
+        );
+      default:
+        return const StatusBadge(
+          label: 'Belum Aktif',
+          bgColor: AppColors.softAmberBg,
+          fgColor: AppColors.softAmberIcon,
+        );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final takenMap = _detailIdByKelas;
+    final paket = _kelasPaket;
+    final semesterAktif = _krs?.semesterKe ?? widget.profile.semesterAktif ?? 1;
+    final isAktif = _krs?.status == 'disetujui';
+
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('KRS Online')),
-      bottomNavigationBar: (!_loading && _error == null && _ta != null && _canEdit)
-          ? SafeArea(
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                decoration: const BoxDecoration(
-                  color: AppColors.surface,
-                  boxShadow: [BoxShadow(color: Color(0x181D243B), blurRadius: 12, offset: Offset(0, -4))],
-                ),
-                child: Row(
-                  children: [
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Total Beban', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
-                        Text('$_totalSks / $_maxSks SKS', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-                      ],
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: (_busy || takenMap.isEmpty) ? null : _ajukanKrs,
-                        icon: const Icon(Icons.send_rounded, size: 18),
-                        label: const Text('Ajukan KRS'),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          : null,
+      appBar: AppBar(title: const Text('Daftar Kuliah')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
               ? ErrorRetryView(message: _error!, onRetry: _load)
               : _ta == null
-                  ? const EmptyStateView(icon: Icons.calendar_today_outlined, title: 'Belum Ada Tahun Akademik Aktif', message: 'Hubungi Admin Akademik untuk mengaktifkan semester.')
+                  ? const EmptyStateView(
+                      icon: Icons.calendar_today_outlined,
+                      title: 'Belum Ada Tahun Akademik Aktif',
+                      message:
+                          'Hubungi bagian Akademik untuk mengaktifkan semester.',
+                    )
                   : RefreshIndicator(
                       onRefresh: _load,
                       color: AppColors.tealPrimary,
                       child: ListView(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
                         children: [
-                          _buildSummaryCard(),
+                          _buildSummaryCard(semesterAktif, paket.length),
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.softBlueBg,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.info_outline_rounded,
+                                  size: 18,
+                                  color: AppColors.softBlueIcon,
+                                ),
+                                SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Mata kuliah, dosen pengampu, dan jadwal ditetapkan otomatis oleh bagian Akademik sesuai paket semester Ma\'had Aly.',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      height: 1.35,
+                                      color: AppColors.softBlueIcon,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                           const SizedBox(height: 16),
-                          for (final kelas in _kelasList) ...[
-                            _KrsKelasCard(
-                              kelas: kelas,
-                              isTaken: takenMap.containsKey(kelas.id),
-                              canEdit: _canEdit && !_busy,
-                              onToggle: () => _toggleKelas(kelas),
+                          if (paket.isEmpty)
+                            EmptyStateView(
+                              icon: Icons.menu_book_outlined,
+                              title: 'Daftar Kuliah Belum Diterapkan',
+                              message:
+                                  'Paket mata kuliah Semester $semesterAktif belum diaktifkan oleh bagian Akademik. Jadwal dan daftar mata kuliah akan tampil otomatis setelah diterapkan.',
+                            )
+                          else ...[
+                            Text(
+                              'MATA KULIAH PAKET SEMESTER $semesterAktif',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.7,
+                                color: AppColors.textSecondary,
+                              ),
                             ),
                             const SizedBox(height: 10),
+                            for (final kelas in paket) ...[
+                              _DaftarKuliahKelasCard(
+                                kelas: kelas,
+                                isAktif: isAktif,
+                              ),
+                              const SizedBox(height: 10),
+                            ],
                           ],
                         ],
                       ),
@@ -226,36 +195,66 @@ class _KrsPageState extends State<KrsPage> {
     );
   }
 
-  Widget _buildSummaryCard() {
+  Widget _buildSummaryCard(int semesterAktif, int jumlahMk) {
     final krs = _krs;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
-        boxShadow: const [BoxShadow(color: Color(0x121D243B), blurRadius: 14, offset: Offset(0, 5))],
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x121D243B),
+            blurRadius: 14,
+            offset: Offset(0, 5),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Expanded(child: Text(_ta!.nama, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary))),
-              StatusBadge.krsStatus(krs?.status),
+              Expanded(
+                child: Text(
+                  _ta!.nama,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _buildStatusBadge(krs?.status),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-            'Semester ${krs?.semesterKe ?? widget.profile.semesterAktif ?? 1} • $_totalSks / $_maxSks SKS',
-            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            'Semester $semesterAktif • $_totalSks SKS • $jumlahMk Mata Kuliah',
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+            ),
           ),
-          if (krs?.catatanPembimbing != null && krs!.catatanPembimbing!.isNotEmpty) ...[
+          if (krs?.catatanPembimbing != null &&
+              krs!.catatanPembimbing!.trim().isNotEmpty) ...[
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: AppColors.softBlueBg, borderRadius: BorderRadius.circular(12)),
-              child: Text('Catatan Dosen Wali: ${krs.catatanPembimbing}', style: const TextStyle(fontSize: 12.5, color: AppColors.softBlueIcon)),
+              decoration: BoxDecoration(
+                color: AppColors.softAmberBg,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                'Catatan Akademik: ${krs.catatanPembimbing}',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.softAmberIcon,
+                ),
+              ),
             ),
           ],
         ],
@@ -264,51 +263,138 @@ class _KrsPageState extends State<KrsPage> {
   }
 }
 
-class _KrsKelasCard extends StatelessWidget {
-  const _KrsKelasCard({required this.kelas, required this.isTaken, required this.canEdit, required this.onToggle});
+class _DaftarKuliahKelasCard extends StatelessWidget {
+  const _DaftarKuliahKelasCard({
+    required this.kelas,
+    required this.isAktif,
+  });
+
   final KelasJadwalItem kelas;
-  final bool isTaken;
-  final bool canEdit;
-  final VoidCallback onToggle;
+  final bool isAktif;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isTaken ? AppColors.tealPrimary : AppColors.border, width: isTaken ? 1.4 : 1),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x121D243B),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${kelas.kodeMk} • ${kelas.sks} SKS • Kls ${kelas.namaKelas}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.indigoLight)),
-                const SizedBox(height: 3),
-                Text(kelas.namaMk, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
-                const SizedBox(height: 4),
-                Text('${kelas.hariLabel}, ${kelas.jamRentang} • ${kelas.dosenNama}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-              ],
+          Row(
+            children: [
+              StatusBadge(
+                label: kelas.kodeMk,
+                bgColor: AppColors.softBlueBg,
+                fgColor: AppColors.softBlueIcon,
+              ),
+              const SizedBox(width: 6),
+              StatusBadge(
+                label: '${kelas.sks} SKS • Kls ${kelas.namaKelas}',
+                bgColor: AppColors.softVioletBg,
+                fgColor: AppColors.softVioletIcon,
+              ),
+              const Spacer(),
+              StatusBadge(
+                label: isAktif ? 'Aktif' : 'Terjadwal',
+                bgColor: isAktif
+                    ? AppColors.softTealBg
+                    : AppColors.softAmberBg,
+                fgColor: isAktif
+                    ? AppColors.softTealIcon
+                    : AppColors.softAmberIcon,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            kelas.namaMk,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary,
             ),
           ),
-          const SizedBox(width: 10),
-          if (canEdit)
-            isTaken
-                ? OutlinedButton(
-                    onPressed: onToggle,
-                    style: OutlinedButton.styleFrom(minimumSize: const Size(74, 38), side: const BorderSide(color: AppColors.softRoseIcon)),
-                    child: const Text('Hapus', style: TextStyle(fontSize: 12.5, color: AppColors.softRoseIcon)),
-                  )
-                : ElevatedButton(
-                    onPressed: onToggle,
-                    style: ElevatedButton.styleFrom(minimumSize: const Size(74, 38)),
-                    child: const Text('Ambil', style: TextStyle(fontSize: 12.5)),
-                  )
-          else if (isTaken)
-            const StatusBadge(label: 'Diambil', bgColor: AppColors.softTealBg, fgColor: AppColors.softTealIcon),
+          const SizedBox(height: 7),
+          Row(
+            children: [
+              const Icon(
+                Icons.person_outline_rounded,
+                size: 15,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Dosen: ${kelas.dosenNama}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              const Icon(
+                Icons.schedule_rounded,
+                size: 15,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '${kelas.hariLabel}, ${kelas.jamRentang}',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              if (kelas.ruangan != null && kelas.ruangan!.isNotEmpty) ...[
+                const SizedBox(width: 10),
+                const Icon(
+                  Icons.room_outlined,
+                  size: 15,
+                  color: AppColors.textSecondary,
+                ),
+                const SizedBox(width: 3),
+                Flexible(
+                  child: Text(
+                    kelas.ruangan!,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          if (kelas.kitabRujukan != null &&
+              kelas.kitabRujukan!.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Kitab: ${kelas.kitabRujukan}',
+              style: const TextStyle(
+                fontSize: 12,
+                fontStyle: FontStyle.italic,
+                color: AppColors.indigoLight,
+              ),
+            ),
+          ],
         ],
       ),
     );

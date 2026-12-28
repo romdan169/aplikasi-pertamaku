@@ -215,8 +215,8 @@ class _MonitoringAkademikPageState extends State<MonitoringAkademikPage> {
                       ),
                       const SizedBox(height: 12),
                       _SectionCard(
-                        title: 'Rekap Pengajuan KRS',
-                        trailing: '${d.totalKrs} KRS',
+                        title: 'Rekap Daftar Kuliah',
+                        trailing: '${d.totalKrs} Terdaftar',
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -239,7 +239,7 @@ class _MonitoringAkademikPageState extends State<MonitoringAkademikPage> {
                               runSpacing: 6,
                               children: [
                                 StatusBadge(
-                                  label: 'Disetujui: ${d.krsDisetujui}',
+                                  label: 'Aktif: ${d.krsDisetujui}',
                                   bgColor: AppColors.softTealBg,
                                   fgColor: AppColors.softTealIcon,
                                 ),

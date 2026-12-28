@@ -47,7 +47,7 @@ class MainActivity : FlutterActivity() {
                 "Notifikasi SANAD",
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = "Pengumuman, tagihan, pembayaran, KRS, dan layanan surat."
+                description = "Pengumuman, tagihan, pembayaran, Daftar Kuliah, dan layanan surat."
                 enableVibration(true)
             }
             val manager = getSystemService(NotificationManager::class.java)

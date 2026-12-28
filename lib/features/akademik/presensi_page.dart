@@ -61,7 +61,7 @@ class _PresensiPageState extends State<PresensiPage> {
                   ? const EmptyStateView(
                       icon: Icons.fact_check_outlined,
                       title: 'Belum Ada Kelas Aktif',
-                      message: 'Presensi akan muncul setelah KRS semester ini disetujui dosen wali.',
+                      message: 'Presensi akan muncul setelah Daftar Kuliah semester ini diaktifkan bagian Akademik.',
                     )
                   : RefreshIndicator(
                       onRefresh: _load,

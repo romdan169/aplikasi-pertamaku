@@ -192,7 +192,7 @@ class _TahunAkademikFormSheetState extends State<_TahunAkademikFormSheet> {
     if (hasKrsMulai != hasKrsSelesai) {
       setState(
         () => _error =
-            'Isi kedua tanggal KRS (mulai & selesai), atau kosongkan keduanya.',
+            'Isi kedua tanggal Daftar Kuliah (mulai & selesai), atau kosongkan keduanya.',
       );
       return;
     }
@@ -200,7 +200,7 @@ class _TahunAkademikFormSheetState extends State<_TahunAkademikFormSheet> {
         hasKrsSelesai &&
         _krsSelesai!.compareTo(_krsMulai!) < 0) {
       setState(
-        () => _error = 'Tanggal selesai KRS tidak boleh sebelum tanggal mulai.',
+        () => _error = 'Tanggal selesai Daftar Kuliah tidak boleh sebelum tanggal mulai.',
       );
       return;
     }
@@ -381,7 +381,7 @@ class _TahunAkademikFormSheetState extends State<_TahunAkademikFormSheet> {
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  'Jadwal Pengisian KRS (Opsional)',
+                  'Periode Daftar Kuliah (Opsional)',
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
@@ -397,14 +397,14 @@ class _TahunAkademikFormSheetState extends State<_TahunAkademikFormSheet> {
                         readOnly: true,
                         onTap: () => _pickDate(
                           current: _krsMulai ?? _tanggalMulai,
-                          helpText: 'Tanggal Mulai KRS',
+                          helpText: 'Mulai Daftar Kuliah',
                           onPicked: (iso) => setState(() {
                             _krsMulai = iso;
                             _krsMulaiCtrl.text = formatTanggalIndo(iso);
                           }),
                         ),
                         decoration: InputDecoration(
-                          labelText: 'KRS Mulai',
+                          labelText: 'Mulai Daftar Kuliah',
                           suffixIcon: (_krsMulai ?? '').isEmpty
                               ? const Icon(Icons.event_available_outlined, size: 17)
                               : IconButton(
@@ -424,14 +424,14 @@ class _TahunAkademikFormSheetState extends State<_TahunAkademikFormSheet> {
                         readOnly: true,
                         onTap: () => _pickDate(
                           current: _krsSelesai ?? _krsMulai ?? _tanggalMulai,
-                          helpText: 'Tanggal Selesai KRS',
+                          helpText: 'Selesai Daftar Kuliah',
                           onPicked: (iso) => setState(() {
                             _krsSelesai = iso;
                             _krsSelesaiCtrl.text = formatTanggalIndo(iso);
                           }),
                         ),
                         decoration: InputDecoration(
-                          labelText: 'KRS Selesai',
+                          labelText: 'Selesai Daftar Kuliah',
                           suffixIcon: (_krsSelesai ?? '').isEmpty
                               ? const Icon(Icons.event_busy_outlined, size: 17)
                               : IconButton(

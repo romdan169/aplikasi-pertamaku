@@ -204,7 +204,7 @@ class _PresensiDosenPageState extends State<PresensiDosenPage> {
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: Text(
-                                      '${_selectedKelas!.jumlahPeserta} peserta KRS disetujui • '
+                                      '${_selectedKelas!.jumlahPeserta} peserta terdaftar • '
                                       '${_pertemuanList.length} sesi tercatat',
                                       style: const TextStyle(
                                         fontSize: 12.5,

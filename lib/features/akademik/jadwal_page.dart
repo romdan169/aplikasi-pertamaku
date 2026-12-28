@@ -118,10 +118,16 @@ class _JadwalPageState extends State<JadwalPage> {
         children: [
           Row(
             children: [
-              Text(_taNama, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-              const Spacer(),
+              Expanded(
+                child: Text(
+                  _taNama,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                ),
+              ),
+              const SizedBox(width: 8),
               ChoiceChip(
-                label: const Text('KRS Saya'),
+                label: const Text('Daftar Kuliah'),
                 selected: _hanyaDiambil,
                 onSelected: _diambilIds.isEmpty ? null : (_) => setState(() => _hanyaDiambil = true),
               ),
@@ -179,7 +185,7 @@ class _JadwalCard extends StatelessWidget {
               StatusBadge(label: '${item.sks} SKS • Kls ${item.namaKelas}', bgColor: AppColors.softVioletBg, fgColor: AppColors.softVioletIcon),
               const Spacer(),
               if (isTaken)
-                const StatusBadge(label: 'Diambil', bgColor: AppColors.softTealBg, fgColor: AppColors.softTealIcon),
+                const StatusBadge(label: 'Aktif', bgColor: AppColors.softTealBg, fgColor: AppColors.softTealIcon),
             ],
           ),
           const SizedBox(height: 10),

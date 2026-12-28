@@ -193,7 +193,7 @@ class _PresensiDetailPageState extends State<PresensiDetailPage> {
                               icon: Icons.groups_outlined,
                               title: 'Belum Ada Peserta',
                               message:
-                                  'Belum ada mahasantri dengan KRS disetujui di kelas ini. Validasi KRS terlebih dahulu.',
+                                  'Belum ada mahasantri aktif pada Daftar Kuliah kelas ini. Minta Admin menerapkan Paket Semester terlebih dahulu.',
                             )
                           else ...[
                             Row(

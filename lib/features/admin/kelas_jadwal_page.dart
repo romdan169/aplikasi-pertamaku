@@ -178,7 +178,7 @@ class _KelasJadwalPageState extends State<KelasJadwalPage> {
     } on PostgrestException catch (e) {
       if (!mounted) return;
       final msg = e.code == '23503'
-          ? 'Kelas ini masih dipakai di KRS atau Presensi mahasantri sehingga tidak dapat dihapus.'
+          ? 'Kelas ini masih dipakai di Daftar Kuliah atau Presensi mahasantri sehingga tidak dapat dihapus.'
           : 'Gagal menghapus kelas: ${e.message}';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

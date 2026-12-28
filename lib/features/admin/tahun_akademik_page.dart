@@ -349,7 +349,7 @@ class _TahunAkademikCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Masa KRS: $krsText',
+                  'Periode Daftar Kuliah: $krsText',
                   style: const TextStyle(
                     fontSize: 11.5,
                     color: AppColors.textSecondary,
