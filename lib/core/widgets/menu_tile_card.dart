@@ -25,11 +25,12 @@ class MenuTileCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE7EFF6)),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x121D243B),
-            blurRadius: 16,
-            offset: Offset(0, 6),
+            color: Color(0x0D0A334E),
+            blurRadius: 14,
+            offset: Offset(0, 5),
           ),
         ],
       ),
@@ -50,9 +51,9 @@ class MenuTileCard extends StatelessWidget {
                   height: 44,
                   decoration: BoxDecoration(
                     color: iconBg,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(13),
                   ),
-                  child: Icon(icon, color: iconColor, size: 24),
+                  child: Icon(icon, color: iconColor, size: 23),
                 ),
                 const SizedBox(height: 12),
                 Text(

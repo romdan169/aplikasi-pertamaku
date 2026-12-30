@@ -3,46 +3,57 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  // Gradasi biru-indigo (layar Login)
-  static const Color indigoDark = Color(0xFF1F3585);
-  static const Color indigoLight = Color(0xFF475DC4);
+  // Palet utama baru: Biru Laut & Emas Hangat
+  static const Color oceanDeep = Color(0xFF0A334E);
+  static const Color oceanPrimary = Color(0xFF0E4A6F);
+  static const Color oceanMid = Color(0xFF15608A);
+  static const Color oceanLight = Color(0xFF1D74A1);
 
-  // Gradasi ungu-violet (layar Dashboard)
-  static const Color violetDark = Color(0xFF5A38AD);
-  static const Color violetLight = Color(0xFF8C69CC);
+  static const Color goldAccent = Color(0xFFF4C542);
+  static const Color goldDark = Color(0xFFD9A31E);
+  static const Color goldSoftBg = Color(0xFFFFF5D8);
+  static const Color goldSoftText = Color(0xFF8C6200);
 
-  // Tombol aksi utama (emerald-teal)
-  static const Color tealPrimary = Color(0xFF00897B);
-  static const Color tealDark = Color(0xFF00695C);
+  static const Color iceBlueBg = Color(0xFFEAF3FA);
+  static const Color iceBlueIcon = Color(0xFF135B85);
+  static const Color surfaceSubtle = Color(0xFFF2F6FA);
+
+  // Alias kompatibilitas untuk seluruh halaman yang sudah ada
+  static const Color indigoDark = oceanDeep;
+  static const Color indigoLight = oceanMid;
+  static const Color violetDark = oceanPrimary;
+  static const Color violetLight = oceanLight;
+
+  // Tombol aksi utama (ocean-teal senada dengan header)
+  static const Color tealPrimary = Color(0xFF0F6B7A);
+  static const Color tealDark = Color(0xFF0B4F5C);
 
   // Latar & permukaan
-  static const Color background = Color(0xFFF4F5FB);
+  static const Color background = Color(0xFFF4F7FA);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color border = Color(0xFFDCE1F0);
-  static const Color textPrimary = Color(0xFF1D243B);
-  static const Color textSecondary = Color(0xFF64708C);
+  static const Color border = Color(0xFFDCE5EE);
+  static const Color textPrimary = Color(0xFF142638);
+  static const Color textSecondary = Color(0xFF5E7185);
 
-  // Aksen pastel untuk ikon menu & badge peran
-  static const Color softBlueBg = Color(0xFFE6EEFF);
-  static const Color softBlueIcon = Color(0xFF2850B8);
-  static const Color softTealBg = Color(0xFFE0F4F1);
-  static const Color softTealIcon = Color(0xFF00796B);
-  static const Color softVioletBg = Color(0xFFEEE9FD);
-  static const Color softVioletIcon = Color(0xFF5E3DB3);
-  static const Color softAmberBg = Color(0xFFFFF4E0);
-  static const Color softAmberIcon = Color(0xFFB4690E);
+  // Aksen pastel ikon menu & badge status
+  static const Color softBlueBg = iceBlueBg;
+  static const Color softBlueIcon = iceBlueIcon;
+  static const Color softTealBg = Color(0xFFE1F4EF);
+  static const Color softTealIcon = Color(0xFF0D7667);
+  static const Color softVioletBg = Color(0xFFE8F0F8);
+  static const Color softVioletIcon = Color(0xFF124D74);
+  static const Color softAmberBg = goldSoftBg;
+  static const Color softAmberIcon = goldSoftText;
   static const Color softRoseBg = Color(0xFFFDECEC);
   static const Color softRoseIcon = Color(0xFFC62828);
 
-  static const LinearGradient loginGradient = LinearGradient(
+  // Gradasi biru laut polos (tanpa siluet masjid maupun pola)
+  static const LinearGradient headerGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [indigoDark, indigoLight],
+    colors: [oceanDeep, oceanMid],
   );
 
-  static const LinearGradient dashboardGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [violetDark, violetLight],
-  );
+  static const LinearGradient loginGradient = headerGradient;
+  static const LinearGradient dashboardGradient = headerGradient;
 }

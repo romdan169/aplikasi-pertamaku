@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../core/constants/app_roles.dart';
 import '../../core/theme/app_colors.dart';
-import '../../core/widgets/menu_tile_card.dart';
-import '../../core/widgets/sanad_logo.dart';
+import '../../core/widgets/mahad_aly_emblem.dart';
 import '../../models/dashboard_summary.dart';
 import '../../models/pengumuman_item.dart';
 import '../../models/user_profile.dart';
@@ -10,11 +11,26 @@ import '../../services/dashboard_service.dart';
 import '../../services/fcm_service.dart';
 import '../profile/edit_profil_sheet.dart';
 import '../profile/ganti_password_sheet.dart';
+import '../profile/kartu_mahasantri_sheet.dart';
 import '../profile/profile_sheet.dart';
-import '../profile/widgets/profile_avatar.dart';
 import 'dashboard_navigator.dart';
 import 'dashboard_widgets.dart';
 import 'role_menu_config.dart';
+import 'widgets/home_role_cards.dart';
+import 'widgets/notifikasi_sheet.dart';
+import 'widgets/semua_menu_sheet.dart';
+
+class _QuickAction {
+  const _QuickAction({
+    required this.id,
+    required this.label,
+    required this.icon,
+  });
+
+  final String id;
+  final String label;
+  final IconData icon;
+}
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key, required this.profile});
@@ -102,7 +118,7 @@ class _DashboardPageState extends State<DashboardPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Profil berhasil diperbarui.'),
-          backgroundColor: AppColors.tealDark,
+          backgroundColor: AppColors.oceanPrimary,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -116,7 +132,7 @@ class _DashboardPageState extends State<DashboardPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Password berhasil diubah.'),
-          backgroundColor: AppColors.tealDark,
+          backgroundColor: AppColors.oceanPrimary,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -150,7 +166,74 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
+  void _openProfile() {
+    showSanadProfileSheet(
+      context,
+      profile: _profile,
+      onEditProfile: _openEditProfile,
+      onChangePassword: _openChangePassword,
+      onLogout: _confirmLogout,
+    );
+  }
+
+  void _openKartuMahasantri() {
+    showKartuMahasantriSheet(
+      context,
+      profile: _profile,
+      tahunAkademikNama: _summary?.tahunAkademikNama,
+    );
+  }
+
+  void _openAllMenu() {
+    showSemuaMenuSheet(
+      context,
+      profile: _profile,
+      onSelect: _onMenuTap,
+    );
+  }
+
+  void _openMenuById(String id) {
+    if (id == 'beranda') return;
+    if (id == 'lainnya') {
+      _openAllMenu();
+      return;
+    }
+    if (id == 'kartu_mahasantri') {
+      _openKartuMahasantri();
+      return;
+    }
+    if (id == 'profil') {
+      _openProfile();
+      return;
+    }
+
+    final existing = menuItemsForRole(_profile.role).where((m) => m.id == id);
+    if (existing.isNotEmpty) {
+      _onMenuTap(existing.first);
+      return;
+    }
+
+    _onMenuTap(
+      RoleMenuItem(
+        id: id,
+        title: id,
+        subtitle: '',
+        icon: Icons.circle_outlined,
+        iconBg: AppColors.iceBlueBg,
+        iconColor: AppColors.oceanPrimary,
+      ),
+    );
+  }
+
   void _onMenuTap(RoleMenuItem item) {
+    if (item.id == 'kartu_mahasantri') {
+      _openKartuMahasantri();
+      return;
+    }
+    if (item.id == 'profil') {
+      _openProfile();
+      return;
+    }
     if (handleAkademikNavigation(context, _profile, item, onReturn: _loadData)) {
       return;
     }
@@ -166,150 +249,575 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.violetDark,
-      body: Stack(
-        children: [
-          _buildBackground(),
-          SafeArea(
-            bottom: false,
-            child: RefreshIndicator(
-              onRefresh: () => _loadData(refreshProfile: true),
-              color: AppColors.tealPrimary,
-              child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                  SliverToBoxAdapter(child: _buildHeader()),
-                  SliverFillRemaining(hasScrollBody: false, child: _buildBody()),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+  ({String label, IconData icon, String actionId}) _goldPillForRole(AppRole role) {
+    switch (role) {
+      case AppRole.mahasantri:
+        return (
+          label: 'Kartu Mahasantri',
+          icon: Icons.badge_outlined,
+          actionId: 'kartu_mahasantri',
+        );
+      case AppRole.dosen:
+        return (
+          label: 'Input Presensi',
+          icon: Icons.how_to_reg_outlined,
+          actionId: 'presensi_dosen',
+        );
+      case AppRole.bendahara:
+        return (
+          label: 'Verifikasi Bayar',
+          icon: Icons.verified_outlined,
+          actionId: 'verifikasi_bayar',
+        );
+      case AppRole.admin:
+        return (
+          label: 'Daftar Kuliah',
+          icon: Icons.assignment_turned_in_outlined,
+          actionId: 'kelola_krs',
+        );
+      case AppRole.mudir:
+        return (
+          label: 'Otorisasi Surat',
+          icon: Icons.task_alt_rounded,
+          actionId: 'persetujuan_surat',
+        );
+    }
   }
 
-  Widget _buildBackground() {
-    return Positioned(
-      top: 0,
-      left: 0,
-      right: 0,
-      height: 290,
-      child: Container(
-        decoration: const BoxDecoration(gradient: AppColors.dashboardGradient),
-        child: Stack(
+  List<_QuickAction> _quickActionsForRole(AppRole role) {
+    switch (role) {
+      case AppRole.mahasantri:
+        return const [
+          _QuickAction(
+            id: 'krs',
+            label: 'Daftar Kuliah',
+            icon: Icons.menu_book_outlined,
+          ),
+          _QuickAction(
+            id: 'presensi',
+            label: 'Presensi',
+            icon: Icons.fact_check_outlined,
+          ),
+          _QuickAction(
+            id: 'khs',
+            label: 'KHS & Nilai',
+            icon: Icons.grade_outlined,
+          ),
+          _QuickAction(
+            id: 'lainnya',
+            label: 'Lainnya',
+            icon: Icons.grid_view_rounded,
+          ),
+        ];
+      case AppRole.dosen:
+        return const [
+          _QuickAction(
+            id: 'jadwal_mengajar',
+            label: 'Jadwal',
+            icon: Icons.schedule_rounded,
+          ),
+          _QuickAction(
+            id: 'presensi_dosen',
+            label: 'Presensi',
+            icon: Icons.how_to_reg_outlined,
+          ),
+          _QuickAction(
+            id: 'nilai_dosen',
+            label: 'Input Nilai',
+            icon: Icons.edit_note_rounded,
+          ),
+          _QuickAction(
+            id: 'lainnya',
+            label: 'Lainnya',
+            icon: Icons.grid_view_rounded,
+          ),
+        ];
+      case AppRole.bendahara:
+        return const [
+          _QuickAction(
+            id: 'verifikasi_bayar',
+            label: 'Verifikasi',
+            icon: Icons.verified_outlined,
+          ),
+          _QuickAction(
+            id: 'tagihan',
+            label: 'Tagihan',
+            icon: Icons.receipt_long_outlined,
+          ),
+          _QuickAction(
+            id: 'jenis_tagihan',
+            label: 'Jenis',
+            icon: Icons.payments_outlined,
+          ),
+          _QuickAction(
+            id: 'lainnya',
+            label: 'Lainnya',
+            icon: Icons.grid_view_rounded,
+          ),
+        ];
+      case AppRole.admin:
+        return const [
+          _QuickAction(
+            id: 'pengguna',
+            label: 'Pengguna',
+            icon: Icons.people_outline_rounded,
+          ),
+          _QuickAction(
+            id: 'jadwal_kelas',
+            label: 'Jadwal',
+            icon: Icons.event_note_outlined,
+          ),
+          _QuickAction(
+            id: 'keuangan',
+            label: 'Keuangan',
+            icon: Icons.account_balance_wallet_outlined,
+          ),
+          _QuickAction(
+            id: 'lainnya',
+            label: 'Lainnya',
+            icon: Icons.grid_view_rounded,
+          ),
+        ];
+      case AppRole.mudir:
+        return const [
+          _QuickAction(
+            id: 'monitoring_akademik',
+            label: 'Akademik',
+            icon: Icons.school_outlined,
+          ),
+          _QuickAction(
+            id: 'laporan_nilai',
+            label: 'Nilai',
+            icon: Icons.analytics_outlined,
+          ),
+          _QuickAction(
+            id: 'laporan_keuangan',
+            label: 'Keuangan',
+            icon: Icons.account_balance_outlined,
+          ),
+          _QuickAction(
+            id: 'lainnya',
+            label: 'Lainnya',
+            icon: Icons.grid_view_rounded,
+          ),
+        ];
+    }
+  }
+
+  List<_QuickAction> _bottomTabsForRole(AppRole role) {
+    switch (role) {
+      case AppRole.mahasantri:
+        return const [
+          _QuickAction(
+            id: 'beranda',
+            label: 'Beranda',
+            icon: Icons.home_outlined,
+          ),
+          _QuickAction(
+            id: 'keuangan',
+            label: 'Keuangan',
+            icon: Icons.account_balance_wallet_outlined,
+          ),
+          _QuickAction(
+            id: 'krs',
+            label: 'Kuliah',
+            icon: Icons.menu_book_outlined,
+          ),
+          _QuickAction(
+            id: 'jadwal',
+            label: 'Jadwal',
+            icon: Icons.calendar_month_outlined,
+          ),
+          _QuickAction(
+            id: 'profil',
+            label: 'Profil',
+            icon: Icons.person_outline_rounded,
+          ),
+        ];
+      case AppRole.dosen:
+        return const [
+          _QuickAction(
+            id: 'beranda',
+            label: 'Beranda',
+            icon: Icons.home_outlined,
+          ),
+          _QuickAction(
+            id: 'jadwal_mengajar',
+            label: 'Jadwal',
+            icon: Icons.calendar_month_outlined,
+          ),
+          _QuickAction(
+            id: 'presensi_dosen',
+            label: 'Presensi',
+            icon: Icons.fact_check_outlined,
+          ),
+          _QuickAction(
+            id: 'nilai_dosen',
+            label: 'Nilai',
+            icon: Icons.edit_note_rounded,
+          ),
+          _QuickAction(
+            id: 'profil',
+            label: 'Profil',
+            icon: Icons.person_outline_rounded,
+          ),
+        ];
+      case AppRole.bendahara:
+        return const [
+          _QuickAction(
+            id: 'beranda',
+            label: 'Beranda',
+            icon: Icons.home_outlined,
+          ),
+          _QuickAction(
+            id: 'verifikasi_bayar',
+            label: 'Verifikasi',
+            icon: Icons.verified_outlined,
+          ),
+          _QuickAction(
+            id: 'tagihan',
+            label: 'Tagihan',
+            icon: Icons.receipt_long_outlined,
+          ),
+          _QuickAction(
+            id: 'laporan_keuangan',
+            label: 'Laporan',
+            icon: Icons.bar_chart_rounded,
+          ),
+          _QuickAction(
+            id: 'profil',
+            label: 'Profil',
+            icon: Icons.person_outline_rounded,
+          ),
+        ];
+      case AppRole.admin:
+        return const [
+          _QuickAction(
+            id: 'beranda',
+            label: 'Beranda',
+            icon: Icons.home_outlined,
+          ),
+          _QuickAction(
+            id: 'pengguna',
+            label: 'Pengguna',
+            icon: Icons.people_outline_rounded,
+          ),
+          _QuickAction(
+            id: 'kelola_krs',
+            label: 'Kuliah',
+            icon: Icons.assignment_turned_in_outlined,
+          ),
+          _QuickAction(
+            id: 'keuangan',
+            label: 'Keuangan',
+            icon: Icons.account_balance_wallet_outlined,
+          ),
+          _QuickAction(
+            id: 'profil',
+            label: 'Profil',
+            icon: Icons.person_outline_rounded,
+          ),
+        ];
+      case AppRole.mudir:
+        return const [
+          _QuickAction(
+            id: 'beranda',
+            label: 'Beranda',
+            icon: Icons.home_outlined,
+          ),
+          _QuickAction(
+            id: 'monitoring_akademik',
+            label: 'Akademik',
+            icon: Icons.school_outlined,
+          ),
+          _QuickAction(
+            id: 'persetujuan_surat',
+            label: 'Surat',
+            icon: Icons.task_alt_rounded,
+          ),
+          _QuickAction(
+            id: 'laporan_keuangan',
+            label: 'Keuangan',
+            icon: Icons.account_balance_outlined,
+          ),
+          _QuickAction(
+            id: 'profil',
+            label: 'Profil',
+            icon: Icons.person_outline_rounded,
+          ),
+        ];
+    }
+  }
+
+  String _subtitleLine() {
+    final ta = _summary?.tahunAkademikNama ?? 'Memuat TA...';
+    if (_profile.role == AppRole.mahasantri && _profile.semesterAktif != null) {
+      return "Semester ${_profile.semesterAktif} • Ma'had Aly • $ta";
+    }
+    return '${_profile.role.label} • $ta';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.oceanDeep,
+        body: Stack(
           children: [
+            // Latar header gradasi biru laut polos (tanpa siluet masjid/pola)
             Positioned(
-              top: -40,
-              right: -35,
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 360,
               child: Container(
-                width: 150,
-                height: 150,
                 decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0x1CFFFFFF),
+                  gradient: AppColors.headerGradient,
                 ),
               ),
             ),
-            Positioned(
-              top: 56,
-              left: -38,
-              child: Container(
-                width: 110,
-                height: 110,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0x14FFFFFF),
+            SafeArea(
+              bottom: false,
+              child: RefreshIndicator(
+                onRefresh: () => _loadData(refreshProfile: true),
+                color: AppColors.oceanPrimary,
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    SliverToBoxAdapter(child: _buildHeader()),
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: _buildBody(),
+                    ),
+                  ],
                 ),
               ),
             ),
           ],
         ),
+        bottomNavigationBar: _buildBottomNav(),
       ),
     );
   }
 
   Widget _buildHeader() {
     final profile = _profile;
+    final goldPill = _goldPillForRole(profile.role);
+    final quickActions = _quickActionsForRole(profile.role);
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const SanadLogo(
-                size: 38,
-                borderRadius: 11,
-                backgroundColor: AppColors.surface,
-                fallbackIconColor: AppColors.violetDark,
+              const Text(
+                'ASSALAMUALAIKUM',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.0,
+                  color: Color(0xCCFFFFFF),
+                ),
               ),
-              const SizedBox(width: 10),
-              const Expanded(
+              const Spacer(),
+              IconButton(
+                onPressed: () => _openMenuById('pengumuman'),
+                tooltip: 'Pengumuman',
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(
+                  Icons.campaign_outlined,
+                  color: Colors.white,
+                  size: 22,
+                ),
+              ),
+              ValueListenableBuilder<NotificationPermissionStatus>(
+                valueListenable: FcmService.instance.permissionStatus,
+                builder: (_, status, __) {
+                  final showAlert = status.known && !status.isFullyEnabled;
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      IconButton(
+                        onPressed: () => showNotifikasiSheet(
+                          context,
+                          pengumuman: _summary?.pengumuman ?? const [],
+                          onOpenAllPengumuman: () =>
+                              _openMenuById('pengumuman'),
+                        ),
+                        tooltip: 'Notifikasi',
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(
+                          Icons.notifications_none_rounded,
+                          color: Colors.white,
+                          size: 23,
+                        ),
+                      ),
+                      if (showAlert)
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Container(
+                            width: 9,
+                            height: 9,
+                            decoration: BoxDecoration(
+                              color: AppColors.goldAccent,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.oceanDeep,
+                                width: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'SANAD',
-                      style: TextStyle(
-                        fontSize: 16,
+                      profile.namaLengkap,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 19,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: 1.4,
+                        height: 1.18,
                         color: Colors.white,
                       ),
                     ),
-                    Text(
-                      "Ma'had Aly Al-Karimiyyah",
-                      style: TextStyle(fontSize: 11, color: Color(0xD9FFFFFF)),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0x26FFFFFF),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        _subtitleLine(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Material(
+                      color: AppColors.goldAccent,
+                      borderRadius: BorderRadius.circular(22),
+                      child: InkWell(
+                        onTap: () => _openMenuById(goldPill.actionId),
+                        borderRadius: BorderRadius.circular(22),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 13,
+                            vertical: 7,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                goldPill.icon,
+                                size: 16,
+                                color: AppColors.textPrimary,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                goldPill.label,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-              InkWell(
-                onTap: () => showSanadProfileSheet(
-                  context,
-                  profile: profile,
-                  onEditProfile: _openEditProfile,
-                  onChangePassword: _openChangePassword,
-                  onLogout: _confirmLogout,
-                ),
-                borderRadius: BorderRadius.circular(24),
-                child: ProfileAvatar(
-                  profile: profile,
-                  radius: 20,
-                  backgroundColor: const Color(0x33FFFFFF),
-                  textColor: Colors.white,
-                ),
+              const SizedBox(width: 14),
+              const MahadAlyEmblem(
+                size: 66,
+                borderColor: Color(0x66FFFFFF),
               ),
             ],
           ),
           const SizedBox(height: 18),
-          const Text(
-            'Selamat Datang,',
-            style: TextStyle(fontSize: 13, color: Color(0xD9FFFFFF)),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            profile.namaLengkap,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 11),
+            decoration: BoxDecoration(
+              color: const Color(0x1EFFFFFF),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0x24FFFFFF)),
             ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              _HeaderPill(text: profile.role.label),
-              _HeaderPill(text: _summary?.tahunAkademikNama ?? 'Memuat TA...'),
-            ],
+            child: Row(
+              children: [
+                for (final act in quickActions)
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => _openMenuById(act.id),
+                      borderRadius: BorderRadius.circular(14),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 3,
+                          vertical: 4,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: const Color(0x24FFFFFF),
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                              child: Icon(
+                                act.icon,
+                                color: Colors.white,
+                                size: 21,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                act.label,
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
       ),
@@ -317,7 +825,6 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _buildBody() {
-    final menus = menuItemsForRole(_profile.role);
     final summary = _summary;
     final pengumuman = summary?.pengumuman ?? const <PengumumanItem>[];
 
@@ -327,13 +834,13 @@ class _DashboardPageState extends State<DashboardPage> {
         color: AppColors.background,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 32),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 26),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (_isLoading && summary == null)
             const Padding(
-              padding: EdgeInsets.symmetric(vertical: 28),
+              padding: EdgeInsets.symmetric(vertical: 48),
               child: Center(child: CircularProgressIndicator()),
             )
           else if (_error != null && summary == null)
@@ -366,123 +873,95 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             )
           else if (summary != null) ...[
-            HighlightBannerCard(
-              label: summary.highlightLabel,
-              value: summary.highlightValue,
-              subtitle: summary.highlightSubtitle,
+            HomeRoleCards(
+              profile: _profile,
+              summary: summary,
+              onOpenMenuId: _openMenuById,
             ),
             const SizedBox(height: 14),
             PengumumanPreviewCard(
               items: pengumuman,
-              onSeeAll: () => showPengumumanListSheet(context, pengumuman),
+              onSeeAll: () => _openMenuById('pengumuman'),
               onTapItem: (item) => showPengumumanDetailSheet(context, item),
             ),
           ],
-          const SizedBox(height: 20),
-          const Row(
-            children: [
-              SizedBox(
-                width: 4,
-                height: 16,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.violetDark,
-                    borderRadius: BorderRadius.all(Radius.circular(4)),
-                  ),
-                ),
-              ),
-              SizedBox(width: 8),
-              Text(
-                'MENU UTAMA',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _MenuGrid(items: menus, onTap: _onMenuTap),
         ],
       ),
     );
   }
-}
 
-class _HeaderPill extends StatelessWidget {
-  const _HeaderPill({required this.text});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildBottomNav() {
+    final tabs = _bottomTabsForRole(_profile.role);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-      decoration: BoxDecoration(
-        color: const Color(0x2BFFFFFF),
-        borderRadius: BorderRadius.circular(20),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: Color(0xFFE7EFF6))),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x0A0A334E),
+            blurRadius: 12,
+            offset: Offset(0, -3),
+          ),
+        ],
       ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 11.5,
-          fontWeight: FontWeight.w600,
-          color: Colors.white,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 7, 6, 8),
+          child: Row(
+            children: [
+              for (int i = 0; i < tabs.length; i++)
+                Expanded(
+                  child: InkWell(
+                    onTap: () => _openMenuById(tabs[i].id),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: i == 0
+                                  ? AppColors.goldSoftBg
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(
+                              tabs[i].icon,
+                              size: 21,
+                              color: i == 0
+                                  ? AppColors.goldDark
+                                  : AppColors.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            tabs[i].label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight:
+                                  i == 0 ? FontWeight.w800 : FontWeight.w500,
+                              color: i == 0
+                                  ? AppColors.textPrimary
+                                  : AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
-  }
-}
-
-class _MenuGrid extends StatelessWidget {
-  const _MenuGrid({required this.items, required this.onTap});
-  final List<RoleMenuItem> items;
-  final ValueChanged<RoleMenuItem> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (int i = 0; i < items.length; i += 2) {
-      final left = items[i];
-      final right = i + 1 < items.length ? items[i + 1] : null;
-      rows.add(
-        Row(
-          children: [
-            Expanded(
-              child: SizedBox(
-                height: 140,
-                child: MenuTileCard(
-                  icon: left.icon,
-                  iconBg: left.iconBg,
-                  iconColor: left.iconColor,
-                  title: left.title,
-                  subtitle: left.subtitle,
-                  onTap: () => onTap(left),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: right == null
-                  ? const SizedBox.shrink()
-                  : SizedBox(
-                      height: 140,
-                      child: MenuTileCard(
-                        icon: right.icon,
-                        iconBg: right.iconBg,
-                        iconColor: right.iconColor,
-                        title: right.title,
-                        subtitle: right.subtitle,
-                        onTap: () => onTap(right),
-                      ),
-                    ),
-            ),
-          ],
-        ),
-      );
-      if (i + 2 < items.length) rows.add(const SizedBox(height: 12));
-    }
-    return Column(children: rows);
   }
 }

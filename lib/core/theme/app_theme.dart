@@ -6,9 +6,9 @@ class AppTheme {
 
   static ThemeData light() {
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.indigoDark,
-      primary: AppColors.indigoDark,
-      secondary: AppColors.tealPrimary,
+      seedColor: AppColors.oceanPrimary,
+      primary: AppColors.oceanMid,
+      secondary: AppColors.goldAccent,
       surface: AppColors.surface,
     );
 
@@ -18,9 +18,16 @@ class AppTheme {
       scaffoldBackgroundColor: AppColors.background,
       appBarTheme: const AppBarTheme(
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
-        backgroundColor: AppColors.violetDark,
+        backgroundColor: AppColors.oceanPrimary,
         foregroundColor: Colors.white,
+        titleTextStyle: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+          letterSpacing: 0.1,
+        ),
       ),
       cardTheme: CardThemeData(
         color: AppColors.surface,
@@ -30,9 +37,28 @@ class AppTheme {
           borderRadius: BorderRadius.circular(18),
         ),
       ),
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.surface,
+        selectedColor: AppColors.iceBlueBg,
+        checkmarkColor: AppColors.oceanPrimary,
+        side: const BorderSide(color: AppColors.border),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        ),
+        labelStyle: const TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: AppColors.textSecondary,
+        ),
+        secondaryLabelStyle: const TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: AppColors.oceanPrimary,
+        ),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xFFF8F9FD),
+        fillColor: const Color(0xFFF9FBFD),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 14,
@@ -48,7 +74,7 @@ class AppTheme {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(
-            color: AppColors.indigoLight,
+            color: AppColors.oceanMid,
             width: 1.5,
           ),
         ),
@@ -59,7 +85,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.tealPrimary,
+          backgroundColor: AppColors.oceanMid,
           foregroundColor: Colors.white,
           elevation: 0,
           minimumSize: const Size.fromHeight(50),
@@ -69,17 +95,30 @@ class AppTheme {
           textStyle: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w700,
-            letterSpacing: 0.4,
+            letterSpacing: 0.3,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.indigoDark,
+          foregroundColor: AppColors.oceanPrimary,
           side: const BorderSide(color: AppColors.border),
           minimumSize: const Size.fromHeight(48),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.oceanMid,
+          textStyle: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),

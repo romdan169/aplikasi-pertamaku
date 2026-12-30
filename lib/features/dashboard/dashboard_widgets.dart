@@ -21,14 +21,14 @@ class HighlightBannerCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.tealPrimary, AppColors.tealDark],
-        ),
-        borderRadius: BorderRadius.circular(18),
+        gradient: AppColors.headerGradient,
+        borderRadius: BorderRadius.circular(20),
         boxShadow: const [
-          BoxShadow(color: Color(0x2800695C), blurRadius: 16, offset: Offset(0, 6)),
+          BoxShadow(
+            color: Color(0x220A334E),
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
         ],
       ),
       child: Row(
@@ -37,10 +37,14 @@ class HighlightBannerCard extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: const Color(0x29FFFFFF),
+              color: const Color(0x26FFFFFF),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: const Icon(Icons.insights_rounded, color: Colors.white, size: 26),
+            child: const Icon(
+              Icons.insights_rounded,
+              color: AppColors.goldAccent,
+              size: 26,
+            ),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -59,12 +63,19 @@ class HighlightBannerCard extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   value,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   subtitle,
-                  style: const TextStyle(fontSize: 12, color: Color(0xEBFFFFFF)),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Color(0xE8FFFFFF),
+                  ),
                 ),
               ],
             ),
@@ -95,9 +106,14 @@ class PengumumanPreviewCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE7EFF6)),
         boxShadow: const [
-          BoxShadow(color: Color(0x121D243B), blurRadius: 16, offset: Offset(0, 6)),
+          BoxShadow(
+            color: Color(0x0D0A334E),
+            blurRadius: 14,
+            offset: Offset(0, 5),
+          ),
         ],
       ),
       child: Column(
@@ -106,49 +122,98 @@ class PengumumanPreviewCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: AppColors.softVioletBg, borderRadius: BorderRadius.circular(8)),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.campaign_rounded, size: 14, color: AppColors.softVioletIcon),
-                    SizedBox(width: 4),
-                    Text('Pengumuman', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.softVioletIcon)),
-                  ],
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: AppColors.iceBlueBg,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.campaign_rounded,
+                  size: 16,
+                  color: AppColors.iceBlueIcon,
+                ),
+              ),
+              const SizedBox(width: 9),
+              const Text(
+                'Pengumuman',
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
                 ),
               ),
               const Spacer(),
               TextButton(
                 onPressed: onSeeAll,
-                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 32)),
-                child: const Text('Lihat Semua'),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(0, 32),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Lihat Semua', style: TextStyle(fontSize: 12.5)),
+                    SizedBox(width: 2),
+                    Icon(Icons.chevron_right_rounded, size: 17),
+                  ],
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           if (latest == null)
-            const Text('Belum ada pengumuman terbaru.', style: TextStyle(fontSize: 13, color: AppColors.textSecondary))
+            const Text(
+              'Belum ada pengumuman terbaru.',
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            )
           else
             InkWell(
               onTap: () => onTapItem(latest),
               borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceSubtle,
+                  borderRadius: BorderRadius.circular(14),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      latest.judul,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+                    Row(
+                      children: [
+                        if (latest.isPinned) ...[
+                          const Icon(
+                            Icons.push_pin_rounded,
+                            size: 13,
+                            color: AppColors.goldDark,
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        Expanded(
+                          child: Text(
+                            latest.judul,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 4),
                     Text(
                       latest.isi,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.4),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                        height: 1.4,
+                      ),
                     ),
                   ],
                 ),
@@ -165,7 +230,9 @@ void showPengumumanDetailSheet(BuildContext context, PengumumanItem item) {
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
     builder: (ctx) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
@@ -177,34 +244,74 @@ void showPengumumanDetailSheet(BuildContext context, PengumumanItem item) {
               child: Container(
                 width: 40,
                 height: 4,
-                decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(4)),
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(4),
+                ),
               ),
             ),
             const SizedBox(height: 16),
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: AppColors.softVioletBg, borderRadius: BorderRadius.circular(8)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.iceBlueBg,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                   child: Text(
                     item.kategori.toUpperCase(),
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.softVioletIcon),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.iceBlueIcon,
+                    ),
                   ),
                 ),
                 if (item.isPinned) ...[
                   const SizedBox(width: 8),
-                  const Icon(Icons.push_pin_rounded, size: 16, color: AppColors.tealPrimary),
+                  const Icon(
+                    Icons.push_pin_rounded,
+                    size: 16,
+                    color: AppColors.goldDark,
+                  ),
                 ],
                 const Spacer(),
-                Text(item.formattedDate, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                Text(
+                  item.formattedDate,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 12),
-            Text(item.judul, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+            Text(
+              item.judul,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+              ),
+            ),
             const SizedBox(height: 12),
-            Text(item.isi, style: const TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.55)),
+            Text(
+              item.isi,
+              style: const TextStyle(
+                fontSize: 14,
+                color: AppColors.textSecondary,
+                height: 1.55,
+              ),
+            ),
             const SizedBox(height: 20),
-            ElevatedButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Tutup')),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Tutup'),
+            ),
           ],
         ),
       ),
@@ -217,7 +324,9 @@ void showPengumumanListSheet(BuildContext context, List<PengumumanItem> items) {
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
     builder: (ctx) => SafeArea(
       child: DraggableScrollableSheet(
         expand: false,
@@ -230,7 +339,10 @@ void showPengumumanListSheet(BuildContext context, List<PengumumanItem> items) {
             Container(
               width: 40,
               height: 4,
-              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(4)),
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(4),
+              ),
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
@@ -238,13 +350,22 @@ void showPengumumanListSheet(BuildContext context, List<PengumumanItem> items) {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   'Daftar Pengumuman',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
             ),
             Expanded(
               child: items.isEmpty
-                  ? const Center(child: Text('Belum ada pengumuman.', style: TextStyle(color: AppColors.textSecondary)))
+                  ? const Center(
+                      child: Text(
+                        'Belum ada pengumuman.',
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                    )
                   : ListView.separated(
                       controller: controller,
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -254,10 +375,23 @@ void showPengumumanListSheet(BuildContext context, List<PengumumanItem> items) {
                         final item = items[index];
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text(item.judul, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                          title: Text(
+                            item.judul,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
                           subtitle: Padding(
                             padding: const EdgeInsets.only(top: 4),
-                            child: Text(item.isi, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textSecondary)),
+                            child: Text(
+                              item.isi,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
                           ),
                           trailing: const Icon(Icons.chevron_right_rounded),
                           onTap: () {
@@ -283,7 +417,9 @@ void showProfileSheet(
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: AppColors.surface,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
     builder: (ctx) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
@@ -293,28 +429,59 @@ void showProfileSheet(
             Container(
               width: 40,
               height: 4,
-              decoration: BoxDecoration(color: AppColors.border, borderRadius: BorderRadius.circular(4)),
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(4),
+              ),
             ),
             const SizedBox(height: 18),
             CircleAvatar(
               radius: 30,
-              backgroundColor: profile.role.badgeBg,
-              child: Text(profile.initials, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: profile.role.badgeFg)),
+              backgroundColor: AppColors.iceBlueBg,
+              child: Text(
+                profile.initials,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.oceanPrimary,
+                ),
+              ),
             ),
             const SizedBox(height: 12),
-            Text(profile.namaLengkap, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary)),
+            Text(
+              profile.namaLengkap,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+              ),
+            ),
             const SizedBox(height: 6),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              decoration: BoxDecoration(color: profile.role.badgeBg, borderRadius: BorderRadius.circular(20)),
-              child: Text(profile.role.label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: profile.role.badgeFg)),
+              decoration: BoxDecoration(
+                color: AppColors.goldSoftBg,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                profile.role.label,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.goldSoftText,
+                ),
+              ),
             ),
             const SizedBox(height: 16),
             _ProfileRow(label: 'ID / Email', value: profile.displayId),
             if (profile.takhassusNama != null)
               _ProfileRow(label: 'Takhassus', value: profile.takhassusNama!),
             if (profile.semesterAktif != null)
-              _ProfileRow(label: 'Semester', value: 'Semester ${profile.semesterAktif}'),
+              _ProfileRow(
+                label: 'Semester',
+                value: 'Semester ${profile.semesterAktif}',
+              ),
             if (profile.noHp != null && profile.noHp!.isNotEmpty)
               _ProfileRow(label: 'No. HP', value: profile.noHp!),
             const SizedBox(height: 20),
@@ -323,8 +490,14 @@ void showProfileSheet(
                 Navigator.of(ctx).pop();
                 onLogout();
               },
-              icon: const Icon(Icons.logout_rounded, color: AppColors.softRoseIcon),
-              label: const Text('Keluar dari Akun', style: TextStyle(color: AppColors.softRoseIcon)),
+              icon: const Icon(
+                Icons.logout_rounded,
+                color: AppColors.softRoseIcon,
+              ),
+              label: const Text(
+                'Keluar dari Akun',
+                style: TextStyle(color: AppColors.softRoseIcon),
+              ),
             ),
           ],
         ),
@@ -344,8 +517,26 @@ class _ProfileRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
-          SizedBox(width: 96, child: Text(label, style: const TextStyle(fontSize: 12.5, color: AppColors.textSecondary))),
-          Expanded(child: Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary))),
+          SizedBox(
+            width: 96,
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
         ],
       ),
     );
